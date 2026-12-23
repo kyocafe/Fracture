@@ -6,16 +6,21 @@
   const $ = id => document.getElementById(id);
   const canvas = $("game"), ctx = canvas.getContext("2d"), input = new F.Input();
   const station = $("station"), overlay = $("overlay"), dialog = $("settingsDialog");
-  let roomIndex=0, room, p, spawn, camera, elapsed=0, deaths=0, paused=false, finished=false,
+  let roomIndex=1, room, p, spawn, camera, elapsed=0, deaths=0, paused=false, finished=false,
     respawn=0, started=false, trail=[], particles=[], capturing=null, beforeSettings=false;
   let hudTime="", hudDeaths=-1, hudCharge=-1, hudMove="";
   let animation=F.createCharacterAnimation();
   const color = { bg:"#121a20", terrain:"#26343e", edge:"#6c8290", pale:"#c6d7db",
     accent:"#8ce7d9", muted:"#607681", hazard:"#ef826f", spring:"#f1cd81" };
 
+  // The campaign opens on level one. The original sandbox remains accessible
+  // without being part of the campaign or affecting its timer/death count.
+  const levelOption=document.createElement("option");
+  levelOption.value="level1"; levelOption.textContent=F.rooms[1].name; station.append(levelOption);
   for (const [i,s] of F.rooms[0].stations.entries()) {
-    const option = document.createElement("option"); option.value=i; option.textContent=s.name; station.append(option);
+    const option = document.createElement("option"); option.value=i; option.textContent="Practice · "+s.name; station.append(option);
   }
+  station.value="level1";
   const timeString = s => {
     const cs = Math.floor(s*100+1e-5), m=Math.floor(cs/6000), sec=Math.floor(cs/100)%60;
     return String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0")+"."+String(cs%100).padStart(2,"0");
@@ -28,10 +33,12 @@
     room=F.makeRoom(roomIndex);
     p=F.createPlayer(spawn);
     camera=targetCamera(); respawn=0; trail=[]; particles=[];
+    $("roomName").textContent=room.name;
     animation=F.createCharacterAnimation();
   }
   function startCourse() {
-    roomIndex=0; spawn=F.rooms[0].stations[Number(station.value)] || F.rooms[0].spawn;
+    roomIndex=station.value==="level1"?1:0;
+    spawn=roomIndex===0?(F.rooms[0].stations[Number(station.value)] || F.rooms[0].spawn):F.rooms[roomIndex].spawn;
     elapsed=0; deaths=0; started=false; paused=false; finished=false;
     input.clear(); resetAttempt(); showOverlay();
     canvas.focus({preventScroll:true});
@@ -43,7 +50,7 @@
   function showOverlay() {
     overlay.hidden=!(paused || finished);
     $("pause").textContent=paused ? "Resume" : "Pause";
-    $("overlayTitle").textContent=finished ? "Course complete" : "Paused";
+    $("overlayTitle").textContent=finished ? (roomIndex===0?"Practice complete":"Level complete") : "Paused";
     $("overlayText").textContent=finished ? timeString(elapsed)+"  ·  "+deaths+" deaths" : "Take your time.";
     $("resume").hidden=finished;
   }
@@ -73,7 +80,7 @@
       if (ev.includes("death")) {
         deaths++; respawn=.1; burst(p.x+p.w/2,p.y+p.h/2,color.hazard,16);
       } else if (ev.includes("finish")) {
-        if (roomIndex+1 < F.rooms.length) {
+        if (roomIndex>0 && roomIndex+1 < F.rooms.length) {
           roomIndex++; spawn=F.rooms[roomIndex].spawn; resetAttempt();
         } else { finished=true; input.clear(); showOverlay(); }
       }
@@ -81,7 +88,7 @@
         if (trail.length===0 || Math.hypot(trail.at(-1).x-(p.x+p.w/2),trail.at(-1).y-(p.y+p.h*.5))>9)
           trail.push({x:p.x+p.w/2,y:p.y+p.h*.5,life:.12,super:p.carry>0,dir:p.dash?.x||p.facing});
       }
-      if (["superdash","hyperdash","wavedash"].some(k=>ev.includes(k)))
+      if (["superdash","hyperdash","wavedash","wallboost"].some(k=>ev.includes(k)))
         burst(p.x+p.w/2,p.y+p.h/2,ev.includes("extended")?color.accent:color.spring,10);
       if (ev.includes("land")) burst(p.x+p.w/2,p.y+p.h,color.muted,5);
       if (ev.includes("crystal")) burst(p.x+p.w/2,p.y+p.h/2,color.accent);
@@ -189,17 +196,20 @@
       for(const r of [...room.crystals,...room.hazards,...room.springs])ctx.strokeRect(r.x,r.y,r.w,r.h);
     }
     ctx.restore();
-    // A small course position strip; no interference with the playfield.
-    ctx.fillStyle="#10181fbb";ctx.fillRect(18,17,148,34);
-    ctx.font="600 11px system-ui";ctx.textBaseline="top";ctx.fillStyle="#a6bcc4";ctx.fillText("MOVEMENT COURSE",26,22);
-    ctx.fillStyle="#40555e";ctx.fillRect(26,40,132,2);
-    ctx.fillStyle=color.accent;ctx.fillRect(26,40,132*F.clamp((p.x+p.w/2)/room.width,0,1),2);
+    // A horizontal position strip is meaningful on the training course.
+    // Faultline doubles back vertically, so don't imply distance equals progress.
+    if(roomIndex===0){
+      ctx.fillStyle="#10181fbb";ctx.fillRect(18,17,148,34);
+      ctx.font="600 11px system-ui";ctx.textBaseline="top";ctx.fillStyle="#a6bcc4";ctx.fillText("MOVEMENT COURSE",26,22);
+      ctx.fillStyle="#40555e";ctx.fillRect(26,40,132,2);
+      ctx.fillStyle=color.accent;ctx.fillRect(26,40,132*F.clamp((p.x+p.w/2)/room.width,0,1),2);
+    }
     if($("debug").checked) {
       ctx.fillStyle="#0b1219df";ctx.fillRect(180,17,340,66);
       ctx.font="12px monospace";ctx.fillStyle="#f5e592";
       ctx.fillText(p.state+" | dash "+p.charge+" | grounded "+p.grounded,188,22);
       ctx.fillText("vx "+p.vx.toFixed(1)+"  vy "+p.vy.toFixed(1),188,40);
-      ctx.fillText("refill "+Math.round(p.refillLock*1000)+"ms | tech "+(p.tech?Math.round(p.tech.age*1000)+"ms":"—"),188,58);
+      ctx.fillText("refill "+Math.round(p.refillLock*1000)+"ms | tech "+(p.tech?Math.round(p.tech.age*1000)+"ms":p.upDash?"wall "+Math.round(p.upDash.age*1000)+"ms":"—"),188,58);
     }
     const nowTime=timeString(elapsed);
     if(nowTime!==hudTime){$("time").textContent=nowTime;hudTime=nowTime;}
@@ -207,8 +217,8 @@
     if(p.charge!==hudCharge){$("dashStatus").innerHTML='<i class="dash-pip"></i>'+(p.charge?"Ready":"Spent");
       $("dashStatus").classList.toggle("spent",!p.charge);hudCharge=p.charge;}
     const move=p.lastTechnique;
-    const names={superdash:"Super",hyperdash:"Hyper",wavedash:"Wavedash"};
-    const last=move ? (move.extended?"Extended ":"")+names[move.kind]+(move.extended?" · dash retained":" · dash spent") : "—";
+    const names={superdash:"Super",hyperdash:"Hyper",wavedash:"Wavedash",wallboost:"Wall boost"};
+    const last=move ? (move.extended?"Extended ":"")+names[move.kind]+(move.extended||move.retained?" · dash retained":" · dash spent") : "—";
     if(last!==hudMove){$("lastMove").textContent="Dash-jump: "+last;hudMove=last;}
   }
   function updateHints() {
@@ -282,5 +292,5 @@
   requestAnimationFrame(frame);
   // Read-only inspection for QA/debug automation; not involved in game logic.
   F.snapshot=()=>({ player:{...p, dash:p.dash&&{...p.dash}, events:[...p.events]},
-    camera:{...camera}, elapsed,deaths,paused,finished,station:Number(station.value),respawn });
+    camera:{...camera}, elapsed,deaths,paused,finished,roomIndex,roomId:room.id,station:roomIndex===0?Number(station.value):null,respawn });
 })();

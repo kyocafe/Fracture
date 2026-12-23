@@ -8,6 +8,7 @@
     coyote: .09, jumpBuffer: .11, dashSpeed: 650, dashTime: .14,
     dashJumpTime: .20, dashRefillTime: 8 / 60, dashSlideSpeed: 550,
     wallSlide: 110, wallJumpX: 270, wallJumpY: -440, wallLock: .08,
+    wallBoostTime: .20, wallBoostReach: 5, wallBoostX: 340,
     superX: 700, superY: -460, waveX: 875, waveY: -230, boostBrake: 520,
     spring: -650, crystalCooldown: 2
   });
@@ -18,8 +19,8 @@
   const oy = (a, b) => a.y < b.y + b.h - E && a.y + a.h > b.y + E;
   const overlaps = F.overlaps = (a, b) => ox(a, b) && oy(a, b);
   const ground = (p, solids) => solids.some(s => ox(p, s) && Math.abs(p.y + p.h - s.y) < .025);
-  const wall = (p, solids, dir) => solids.some(s => oy(p, s) &&
-    Math.abs(dir > 0 ? p.x + p.w - s.x : p.x - (s.x + s.w)) < .025);
+  const wall = (p, solids, dir, reach = .025) => solids.some(s => oy(p, s) &&
+    Math.abs(dir > 0 ? p.x + p.w - s.x : p.x - (s.x + s.w)) < reach);
 
   // Sweep each axis to the nearest boundary instead of testing only end overlap.
   function moveX(p, amount, solids) {
@@ -53,7 +54,7 @@
   F.createPlayer = (spawn) => ({
     x: spawn.x, y: spawn.y, w: C.width, h: C.height, vx: 0, vy: 0,
     facing: 1, charge: 1, grounded: false, coyote: 0, jumpBuffer: 0,
-    dash: null, tech: null, refillLock: 0, lock: 0, carry: 0, boostKind: null,
+    dash: null, tech: null, upDash: null, refillLock: 0, lock: 0, carry: 0, boostKind: null,
     lastTechnique: null, jumping: false,
     state: "idle", events: [], dead: false
   });
@@ -96,6 +97,9 @@
       const kind = x && y === 0 ? "superdash" :
         x && y > 0 ? (onGround ? "hyperdash" : "wavedash") : null;
       p.tech = kind ? { kind, dir: Math.sign(x), age: 0, touched: onGround } : null;
+      // Preserve the intended upward dash velocity, including a diagonal dash
+      // that contacts the wall before the player presses jump.
+      p.upDash = y < 0 ? { age: 0, vy: p.dash.y*C.dashSpeed, vx: Math.abs(p.dash.x*C.dashSpeed) } : null;
       p.charge = 0; p.refillLock = C.dashRefillTime;
       p.jumping = false; p.carry = 0; p.boostKind = null; p.lock = 0;
       events.push("dash");
@@ -106,10 +110,21 @@
     const tech = p.tech;
     const canTechJump = tech && tech.age <= C.dashJumpTime + E &&
       (onGround || (tech.kind === "superdash" && tech.touched && p.coyote > 0));
-    if (canTechJump && p.jumpBuffer > 0) {
+    const nearLeft = wall(p,solids,-1,C.wallBoostReach), nearRight = wall(p,solids,1,C.wallBoostReach);
+    const boostSide = dx < 0 && nearLeft ? -1 : dx > 0 && nearRight ? 1 : nearLeft ? -1 : nearRight ? 1 : 0;
+    const upDash = p.upDash;
+    const canWallBoost = upDash && upDash.age <= C.wallBoostTime+E && !onGround &&
+      boostSide && (p.dash ? p.dash.y < 0 : p.vy < 0);
+    if (canWallBoost && p.jumpBuffer > 0) {
+      p.dash = null; p.tech = null; p.upDash = null;
+      jump(p,Math.min(C.wallJumpY,upDash.vy),-boostSide*Math.max(C.wallBoostX,upDash.vx));
+      p.lock=C.wallLock; p.facing=-boostSide; p.carry=1; p.boostKind="wallboost";
+      p.lastTechnique={kind:"wallboost",extended:false,retained:p.charge===1};
+      events.push("walljump","wallboost");
+    } else if (canTechJump && p.jumpBuffer > 0) {
       const isSuper = tech.kind === "superdash";
       const extended = p.charge === 1;
-      p.dash = null; p.tech = null;
+      p.dash = null; p.tech = null; p.upDash = null;
       jump(p, isSuper ? C.superY : C.waveY, tech.dir*(isSuper ? C.superX : C.waveX));
       p.facing = tech.dir;
       p.carry = 1; p.boostKind = tech.kind;
@@ -119,9 +134,9 @@
       if (extended) events.push("extended");
     } else if (!p.dash && p.jumpBuffer > 0) {
       if (onGround || p.coyote > 0) {
-        p.tech = null; jump(p, C.jump); onGround = false; events.push("jump");
+        p.tech = null; p.upDash = null; jump(p, C.jump); onGround = false; events.push("jump");
       } else if (wallSide) {
-        p.tech = null; p.carry = 0; p.boostKind = null;
+        p.tech = null; p.upDash = null; p.carry = 0; p.boostKind = null;
         jump(p,C.wallJumpY,-wallSide*C.wallJumpX);
         p.lock = C.wallLock; p.facing = -wallSide;
         events.push("walljump");
@@ -164,6 +179,10 @@
         if (p.dash.age >= C.dashTime-E) endDash(p);
       }
     }
+    if (p.upDash) {
+      p.upDash.age += dt;
+      if (hitY || p.upDash.age > C.wallBoostTime+E || (!p.dash && p.vy >= 0)) p.upDash=null;
+    }
     if (p.tech) {
       p.tech.age += dt;
       if (p.tech.age > C.dashJumpTime + E) p.tech = null;
@@ -174,7 +193,7 @@
       if (ox(p,spring) && previousBottom <= spring.y+E &&
           p.y+p.h >= spring.y-E && p.vy >= 0) {
         p.y = spring.y-p.h; endDash(p,true); p.vy = C.spring;
-        p.jumping = false; p.carry = 0; p.boostKind = null; p.tech = null; p.coyote = 0; p.jumpBuffer = 0;
+        p.jumping = false; p.carry = 0; p.boostKind = null; p.tech = null; p.upDash = null; p.coyote = 0; p.jumpBuffer = 0;
         events.push("spring"); break;
       }
     }
@@ -189,6 +208,7 @@
     }
     p.grounded = ground(p,solids) && p.vy >= 0;
     if (p.grounded) {
+      p.upDash=null;
       if (p.tech) p.tech.touched = true;
       if (!onGround && !events.includes("spring")) events.push("land");
       if (p.refillLock <= E) p.charge = 1;

@@ -51,6 +51,36 @@
       { x: 2670, y: 398, title: "WAVEDASH", detail: "Jump, dash down-forward, then jump on landing." },
       { x: 2868, y: 445, title: "FINAL GAP", detail: "Try carrying a dash into the air." },
     ]
+  }, {
+    id: "faultline",
+    name: "01 · Faultline",
+    width: 1456,
+    height: 780,
+    spawn: { x: 72, y: 594 },
+    // Super gap, tall wall, return shelf, crystal chain, hazard gap.
+    // One continuous room: no automatic checkpoints or free refills.
+    solids: [
+      { x: -32, y: 0, w: 32, h: 780 },
+      { x: 1456, y: 0, w: 32, h: 780 },
+      { x: 0, y: 620, w: 208, h: 160 },
+      { x: 476, y: 600, w: 116, h: 180 },
+      { x: 592, y: 330, w: 36, h: 450 },
+      { x: 342, y: 365, w: 128, h: 22 },
+      { x: 780, y: 400, w: 180, h: 380 },
+      { x: 1240, y: 400, w: 216, h: 380 },
+    ],
+    spikes: [
+      { x: 208, y: 712, w: 268, h: 24 },
+      { x: 628, y: 712, w: 152, h: 24 },
+      { x: 592, y: 314, w: 36, h: 16 },
+      { x: 960, y: 712, w: 280, h: 24 },
+    ],
+    springs: [],
+    crystals: [{ x: 599, y: 273, w: 24, h: 24 }],
+    hazards: [{ x: 1090, y: 254, w: 30, h: 30, endX: 1090, endY: 356, period: 1.8 }],
+    finish: { x: 1384, y: 334, w: 40, h: 66 },
+    stations: [],
+    signs: [],
   }];
   // Instances are separate from their immutable design data.
   F.makeRoom = (index = 0) => {

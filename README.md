@@ -1,4 +1,4 @@
-# FRACTURE — M1 movement prototype
+# FRACTURE — Faultline
 
 Original minimalist geometric precision platformer, built in vanilla HTML, CSS and JavaScript.
 
@@ -25,7 +25,7 @@ Optional: serve the folder using `python -m http.server 8000` and open `http://l
 | Restart attempt | R |
 | Pause/resume | Escape |
 
-Use **Controls** to customize keys. Settings are persisted via localStorage when the browser permits it. Use **Practice start** to jump directly to a station; selecting one starts a fresh run from that location. **Hitboxes** enables the movement and collision overlay.
+Use **Controls** to customize keys. Settings are persisted via localStorage when the browser permits it. The game opens on **01 · Faultline**, the first campaign level. Use **Start from** to switch between Faultline and the old movement practice stations; selecting one starts a fresh run. **Hitboxes** enables the movement and collision overlay.
 
 ### Dash-jump techniques
 
@@ -35,10 +35,15 @@ Use **Controls** to customize keys. Settings are persisted via localStorage when
 | Extended super | Same input, but jump about 133–200 ms after initiating the dash, while supported | Same jump, retains a dash charge |
 | Wavedash | Jump; near the apex, hold Down + Right/Left and press Shift; press Space just as you land | Faster, lower jump; retain charge if the ground-refill delay has elapsed |
 | Hyper | On ground: press Down + Right/Left + Shift, then Space | Same lower, faster launch as a wave; can be extended too |
+| Wall boost | Jump beside a wall, dash Up (or diagonally upward toward it), then press/hold Space while beside it within 200 ms of the dash | Keep upward dash momentum and kick away from the wall. Does not refill the dash |
 
 Use the **Super / extended super** or **Wavedash practice** start. Hold the flight direction to preserve boost momentum, and hold jump for full height. The dash indicator and last dash-jump readout tell you whether the move retained the charge. If you jump too early, the boost still works but spends the dash; too late, you get an ordinary jump. If a wavedash dive is too high to reach ground in time, it does not boost.
 
 The simulation retains the 140 ms ordinary dash movement, a 200 ms dash-jump window and 133 ms ground-only recharge delay. Super speed is 700 units/s with normal vertical jump velocity; hyper/wave speed is 875 units/s with half the normal vertical velocity. These are Fracture-specific initial values tuned to this prototype, rather than a recreation of another game's exact physics. No special key or separate ability is required.
+
+### Upward wall boost
+
+During or shortly after an upward dash, press and hold jump close to a wall (within 5 game units) to cancel the dash and launch away while retaining its upward velocity. A straight upward dash gives a -650 vertical launch and 340 sideways speed; a diagonal upward dash preserves its roughly 460 units/s components, redirecting sideways velocity away from the wall. The 200 ms window begins when the dash begins, including a short window after dash movement ends. The wall boost never grants a dash refill, requires a new upward dash to repeat, and is cancelled by a ceiling, landing, or spring. Hold the launch direction and jump to maintain the boost.
 
 Movement behavior was researched using the [Celeste community movement guide](https://steamcommunity.com/sharedfiles/filedetails?id=2709090843), a [speedrunning guide](https://avidachievers.com/speedruns/celeste-speedrun-guide/), and [the technique reference](https://wikiwiki.jp/celeste/%E3%83%86%E3%82%AF%E3%83%8B%E3%83%83%E3%82%AF%E9%9B%86). The implementation and course are original.
 
@@ -47,13 +52,13 @@ Movement behavior was researched using the [Celeste community movement guide](ht
 - Fixed 120 Hz movement simulation, independent of rendering rate.
 - Acceleration/braking, variable jump height, 90 ms coyote time, 110 ms jump buffer.
 - Eight-direction normalized dash, grounded and airborne charges, swept AABB collision.
-- Super, extended super, lower/faster hyper and wavedash, gradual momentum decay, wall slide and wall jump.
+- Super, extended super, lower/faster hyper and wavedash, gradual momentum decay, wall slide, normal wall jump and upward-dash wall boost.
 - Spike hazards, deterministic moving hazards, springs and refilling crystals.
-- One scrolling original movement course and seven practice starts.
+- First authored challenge room, **01 · Faultline**, with a big opening super gap, tall-wall boost ascent, crystal-linked air dashes and a timed final hazard gap. The old scrolling movement course and seven practice starts remain selectable.
 - Quick reset after death, exit, death count, timer, pause, configurable controls, HUD and debug overlay.
 - Original anime-inspired geometric twin-tail girl, animated in Canvas with idle, running, jumping, falling, dashing, boosting, wall sliding, landing and death poses. Silver hair indicates a ready dash; muted lavender indicates a spent dash. No external graphics, sound, or requests.
 
-This is a mechanics sandbox, not the final B-side-difficulty game. The target remains 15–25 authored rooms after movement tuning.
+Faultline starts at the intended hard difficulty instead of requiring a tutorial. Death resets the entire room, including crystals and hazard phase, with no mid-room checkpoint. The campaign target remains 15–25 authored rooms; one is currently complete in the simulation.
 
 ## Project structure
 
@@ -76,7 +81,7 @@ A room contains world-space geometry:
 - `finish` is an overlap region; it advances to the next room.
 - `stations` are practice spawns; `signs` are world-space text.
 
-The prototype toolbar lists the training room's practice starts; extend that UI with room selection only when building more rooms.
+The toolbar defaults to Faultline and lists the separate training practice starts. The campaign intentionally excludes the training room.
 
 ## Verification
 
@@ -86,18 +91,19 @@ Run from the project folder:
 node --test tests/*.test.js
 ```
 
-35 automated tests passed, covering standalone movement, collisions, all eight dash directions, dash-jump windows, extended super, hyper/wavedash, charge timing, momentum, buffering, coyote time, wall jumps, entities, safe stations, scripted routes through each course section, and game-loop/input/settings behavior with a DOM/canvas mock, plus character pose selection, render transforms, charge colors, and isolation from physics. Tests do not require installation of a package.
+45 automated tests passed, covering standalone movement, collisions, all eight dash directions, dash-jump windows, extended super, hyper/wavedash, charge timing, momentum, buffering, coyote time, wall jumps, entities, safe stations, scripted routes through each course section, and game-loop/input/settings behavior with a DOM/canvas mock, plus character pose selection, render transforms, charge colors, and isolation from physics. Tests also verify both wall directions, upward dash cancellation, momentum and timing boundaries, level default selection, a full unassisted input-only simulation of Faultline from spawn to exit, and alternate timings for its first three challenges. Tests do not require installation of a package.
 
-**Testing limitation:** the original prototype loaded and rendered on GitHub Pages in a real browser. The automated tests check mechanics and character rendering calls, but they do not replace player feedback about movement feel, timing on physical hardware, or manually playing the entire course end-to-end.
+**Testing limitation:** the original prototype loaded and rendered on GitHub Pages in a real browser. The automated tests check mechanics, character rendering calls and the entire first-level route, but they do not replace human playtesting or feedback about difficulty and input timing.
 
 ## Handoff / next action
 
-M1 foundation is built. Before authoring 15–25 final rooms, open the prototype on the PC and test:
+The movement foundation and first campaign room are built. Before expanding the remaining 14–24 rooms, play Faultline on a PC and test:
 - Does running stop and reverse quickly enough?
 - Does jump height feel controllable and responsive?
 - Does dash distance and timing feel good?
 - Do the super and wavedash feel powerful and reliable? Is the extended window easy enough to learn?
-- Are wall jumping and instant resets predictable?
+- Is the upward wall boost readable and controllable? Are wall jumping and instant resets predictable?
+- Does Faultline feel hard but fair on real input hardware?
 - Does the browser layout fit the screen and do remapped keys work?
 
 Tune the constants and adjust the practice course based on that feedback. Then proceed to M2/M3 using AGENTS.md. Final levels, full difficulty tuning, room selection/progression saves, audio, and final polish remain intentionally deferred.

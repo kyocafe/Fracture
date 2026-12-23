@@ -1,8 +1,8 @@
 # Precision platformer — development handoff
 
-Status: M1 foundation implemented in the included source files. 35 automated tests passed, including extended dash-jumps, wavedashes and character animation; human movement playtesting of the updated prototype remains pending. See README for details.
+Status: Movement foundation and the first challenging campaign room (01 · Faultline) implemented. 45 automated tests passed, including a complete scripted Faultline route, alternate launch timings, upward wall boosts, extended dash-jumps, wavedashes and character animation. Human playtesting remains pending. See README for details.
 Working title: FRACTURE (provisional, rename if desired).
-Defer full room production until movement feedback.
+Continue room production after feedback on Faultline.
 
 ## 1. Product brief
 
@@ -11,9 +11,9 @@ Build an original, challenging 2D browser precision platformer. The movement can
 User-confirmed requirements:
 - Simplified Celeste-like movement; difficult but fair, approximately B-side challenge.
 - Running, variable-height jumping, an eight-direction air/ground dash, wall jumping, and a superdash (grounded horizontal dash-jump).
-- Support the superdash (dash-jump), its extended version, and down-diagonal hyper/wavedash as the same grounded dash-jump family. No wallbounces, ultras, demodashes, or signature gimmick.
+- Support super and extended super, down-diagonal hyper/wavedash, and the explicitly requested upward-dash wall boost. No ultras, demodashes, or signature gimmick.
 - Dash-refill crystals, springs, moving hazards, instant respawns, coyote time, jump buffering.
-- 15–25 original scrolling rooms.
+- 15–25 original scrolling rooms; begin with an already difficult campaign room, with optional practice separate.
 - Minimalist geometric visuals with the selected original silver twin-tail anime girl in a blue jacket; keyboard controls with customizable bindings.
 - Separate HTML, CSS, and JavaScript files.
 - Keep the project small enough for fast, targeted development iterations.
@@ -72,6 +72,8 @@ The values below are initial tuning targets, not verified physics or exact repro
 | Dash charges | 1 |
 | Wall slide max fall speed | 110 units/s |
 | Wall jump initial velocity | 270 horizontal away, -440 vertical |
+| Upward wall boost | straight: 340 horizontal away, -650 vertical; diagonal: ~460 each |
+| Wall boost window / proximity | 200 ms after upward dash start / within 5 game units of a wall |
 | Superdash initial velocity | 700 horizontal, -460 vertical |
 | Hyper / wavedash initial velocity | 875 horizontal, -230 vertical |
 | Dash-jump window | 0–200 ms after dash initiation |
@@ -99,13 +101,14 @@ Dash-jump family (original implementation inspired by familiar platforming techn
 - Down-diagonal dash into a floor followed by jump uses the lower, faster variant. A dash started on the floor is a hyper; a dash started in midair and landed is a wavedash. Convert the dive into a short horizontal slide on contact, without resetting the dash age.
 - Early jumps spend the charge. If the player is still supported after the 133 ms refill delay, a correctly timed jump retains the single charge. The extension window is approximately 133–200 ms. Airborne timer expiration never grants a refill by itself.
 - Maintain high horizontal speed with slower overspeed braking while matching the launch direction, and ordinary air acceleration when releasing or reversing input.
-- Consume one buffered jump per dash. Clear the boost window on springs and blocked horizontal/vertical dash collisions. Straight down and upward dashes are not eligible.
-- These are tuned Fracture timings and velocities, not identical Celeste source code or physics. Avoid adding wallbounces, reverse-special-case tech, or uncapped speed stacking.
+- Consume one buffered jump per dash. Clear the boost window on springs and blocked horizontal/vertical dash collisions. Straight down and upward dashes are not eligible for ground dash-jumps; upward dashes support the separate wall boost.
+- These are tuned Fracture timings and velocities, not identical Celeste source code or physics. Avoid adding further specialized tech or uncapped speed stacking.
 
 Wall interactions:
 - Slide only when touching a wall, descending, and pressing toward it; no stamina or hanging. Cap falling speed.
 - Jump off a wall away from it, with a brief steering lock (start at 80 ms) to avoid instantly reattaching.
 - Wall jumping does not itself replenish dash charges.
+- Upward wall boost: while airborne within 5 units of a side wall, a buffered jump within 200 ms after starting an upward dash cancels that dash and launches away. Preserve the dash's upward component, and at least 340 horizontal speed or the diagonal component if larger. One boost per dash; clear the window on landing, a ceiling hit, a spring, a new dash, or expiration. Do not refill a charge. Ordinary wall jumping is unchanged.
 
 Springs and crystals:
 - Springs trigger on a valid top contact and launch upward; prevent standing overlap from triggering repeatedly. Default: spring does not refill dash; crystals do.
@@ -134,12 +137,12 @@ Provide a settings panel to rebind actions, detect collisions with existing bind
 
 Use smooth, damped camera following, clamped to room boundaries, with lookahead only if needed. Rooms may be wider and/or taller than the visible viewport. Avoid abrupt camera changes or hiding a landing tile that must be aimed at. On death, snap or quickly reset camera to spawn. Never scroll the browser itself in gameplay.
 
-Difficulty target: approximately B-side in spirit, with short introductory elements and a steep, fair difficulty curve. Make each challenge's intended route discernible before execution; precise timing is welcome, blind jumps and invisible hazards are not. Avoid pixel-perfect mandatory movement and excessive travel before a difficult obstacle. Every room has a validated spawn and reachable exit with the supported move set.
+Difficulty target: approximately B-side in spirit, with immediate challenge and a steep, fair difficulty curve. Practice is optional, separate from campaign. Make each challenge's intended route discernible before execution; precise timing is welcome, blind jumps and invisible hazards are not. Avoid pixel-perfect mandatory movement and excessive travel before a difficult obstacle. Every room has a validated spawn and reachable exit with the supported move set.
 
-Proposed room progression (20-room target; original geometry to be created after tuning):
+Room progression (20-room target; first room implemented, other geometry to be authored and validated):
 
 Group 1 — Movement (1–5)
-1. Running/jumping/short dash gaps; a compact room with safe warmup.
+1. Implemented: Faultline — opening super gap, tall wall boost, return shelf, crystal-linked dashes over spikes, moving-hazard super gap. No mid-room checkpoints.
 2. Diagonal dash and obstacle avoidance.
 3. Wall slide/wall jump ascent with clear landings.
 4. Grounded horizontal dash-jump teaching sequence and a modest superdash gap.
@@ -241,4 +244,4 @@ Delivery:
 
 ## 9. Resuming the project
 
-Review the existing M1 prototype and tune movement before beginning M2. Inspect existing project contents, follow the requirements in this file, and preserve the working foundation. Continue in small, validated edits; ask for movement feedback before authoring the full course.
+Review and test Faultline before continuing M2. Inspect existing project contents, follow the requirements in this file, and preserve the working foundation. Continue in small, validated edits; ask for movement and difficulty feedback before authoring the remaining rooms.

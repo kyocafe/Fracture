@@ -35,7 +35,7 @@ function boot(){
     click(id){elements[id].dispatch('click');},snapshot:()=>F.snapshot()};
 }
 test('game initializes, animates, scrolls, respawns, and pauses',()=>{
-  const b=boot();b.advance();assert.equal(b.snapshot().player.x,72);
+  const b=boot();b.select(0);b.advance();assert.equal(b.snapshot().player.x,72);
   b.down('ArrowRight');b.advance(16);assert(b.snapshot().player.x>95);
   for(let i=0;i<240&&b.snapshot().deaths===0;i++)b.advance();
   b.up('ArrowRight');assert.equal(b.snapshot().deaths,1);b.advance(10);assert(b.snapshot().player.x<100);
@@ -63,4 +63,14 @@ test('extended super is reported in the HUD and retains an air dash',()=>{
   assert.equal(p.lastTechnique.kind,'superdash');assert(p.lastTechnique.extended);
   assert.equal(p.charge,1);assert(b.elements.lastMove.textContent.includes('Extended Super'));
   b.up('ShiftLeft');b.down('ShiftLeft');b.advance(1);assert.equal(b.snapshot().player.charge,0);
+});
+test('first level is the default, death resets the level and practice stays selectable',()=>{
+  const b=boot();b.advance();assert.equal(b.snapshot().roomId,'faultline');
+  assert.equal(b.elements.roomName.textContent,'01 · Faultline');
+  assert.equal(b.elements.station.children[0].value,'level1');
+  b.down('ArrowRight');for(let i=0;i<240&&b.snapshot().deaths===0;i++)b.advance();
+  b.up('ArrowRight');assert.equal(b.snapshot().deaths,1);b.advance(10);
+  assert.equal(b.snapshot().roomId,'faultline');assert.equal(b.snapshot().player.x,72);
+  b.select(0);assert.equal(b.snapshot().roomId,'training');
+  b.select('level1');assert.equal(b.snapshot().roomId,'faultline');assert.equal(b.snapshot().deaths,0);
 });
