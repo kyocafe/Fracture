@@ -1,8 +1,8 @@
 # Precision platformer — development handoff
 
-Status: Movement foundation and the first challenging campaign room (01 · Faultline) implemented. 48 automated tests passed, including a complete scripted Faultline route, alternate launch timings, upward wall boosts, extended dash-jumps, wavedashes, character animation and render-only Abyss environment art. Human playtesting remains pending. See README for details.
+Status: Movement foundation and two long scrolling campaign stages (01 · Faultline, 3400 × 780; 02 · Drift, 3500 × 960) implemented. 51 automated tests passed, including complete input-only routes for both stages, integrated camera/advancement replay, alternate launch timings, upward wall boosts, extended dash-jumps, wavedashes, character animation and render-only Abyss environment art. Human playtesting remains pending. See README for details.
 Working title: FRACTURE (provisional, rename if desired).
-Continue room production after feedback on Faultline.
+Continue room production after feedback on Faultline and Drift.
 
 ## 1. Product brief
 
@@ -13,7 +13,7 @@ User-confirmed requirements:
 - Running, variable-height jumping, an eight-direction air/ground dash, wall jumping, and a superdash (grounded horizontal dash-jump).
 - Support super and extended super, down-diagonal hyper/wavedash, and the explicitly requested upward-dash wall boost. No ultras, demodashes, or signature gimmick.
 - Dash-refill crystals, springs, moving hazards, instant respawns, coyote time, jump buffering.
-- 15–25 original scrolling rooms; begin with an already difficult campaign room, with optional practice separate.
+- 15–25 original scrolling stages, spanning several viewports horizontally and vertically; begin with an already difficult campaign room, with optional practice separate.
 - Selected environment concept D, **The Abyss**, with eerie indigo/violet parallax ruins, a broken distant ring, fog, and obsidian tiles. Original silver twin-tail anime girl in a blue jacket (concept C); keyboard controls with customizable bindings.
 - Separate HTML, CSS, and JavaScript files.
 - Keep the project small enough for fast, targeted development iterations.
@@ -140,11 +140,12 @@ Use smooth, damped camera following, clamped to room boundaries, with lookahead 
 
 Difficulty target: approximately B-side in spirit, with immediate challenge and a steep, fair difficulty curve. Practice is optional, separate from campaign. Make each challenge's intended route discernible before execution; precise timing is welcome, blind jumps and invisible hazards are not. Avoid pixel-perfect mandatory movement and excessive travel before a difficult obstacle. Every room has a validated spawn and reachable exit with the supported move set.
 
-Room progression (20-room target; first room implemented, other geometry to be authored and validated):
+Room progression (20-room target; first two long stages implemented, other geometry to be authored and validated):
 
 Group 1 — Movement (1–5)
-1. Implemented: Faultline — opening super gap, tall wall boost, return shelf, crystal-linked dashes over spikes, moving-hazard super gap. No mid-room checkpoints.
-2. Diagonal dash and obstacle avoidance.
+1. Implemented: Faultline — opening super gap, tall wall boost, return shelf, crystal-linked dashes, moving-hazard super gap, spring ascent, low-ceiling wavedash, descent and another timed gap.
+2. Implemented: Drift — deeper vertical scroll, spring route, opposite-side wall boost, elevated supers, crystal chains, spring ascent and a moving-hazard finale.
+   - Both levels reset to their current-stage spawn on death, without mid-stage checkpoints. Faultline advances to Drift, carrying time/deaths; both are directly selectable.
 3. Wall slide/wall jump ascent with clear landings.
 4. Grounded horizontal dash-jump teaching sequence and a modest superdash gap.
 5. Combine a wall jump and superdash over spikes.
@@ -245,4 +246,4 @@ Delivery:
 
 ## 9. Resuming the project
 
-Review and test Faultline before continuing M2. Inspect existing project contents, follow the requirements in this file, and preserve the working foundation. Continue in small, validated edits; ask for movement and difficulty feedback before authoring the remaining rooms.
+Review and test Faultline and Drift before continuing M2. Inspect existing project contents, follow the requirements in this file, and preserve the working foundation. Continue in small, validated edits; ask for movement and difficulty feedback before authoring the remaining rooms.

@@ -1,4 +1,4 @@
-# FRACTURE — Faultline
+# FRACTURE — Scrolling campaign
 
 Original minimalist geometric precision platformer, built in vanilla HTML, CSS and JavaScript.
 
@@ -25,7 +25,7 @@ Optional: serve the folder using `python -m http.server 8000` and open `http://l
 | Restart attempt | R |
 | Pause/resume | Escape |
 
-Use **Controls** to customize keys. Settings are persisted via localStorage when the browser permits it. The game opens on **01 · Faultline**, the first campaign level. Use **Start from** to switch between Faultline and the old movement practice stations; selecting one starts a fresh run. **Hitboxes** enables the movement and collision overlay.
+Use **Controls** to customize keys. Settings are persisted via localStorage when the browser permits it. The game opens on **01 · Faultline**, the first campaign level. Use **Start from** to switch between Faultline, Drift, and the movement practice stations; selecting one starts a fresh run. Clearing Faultline automatically starts Drift, preserving the run timer and death count. **Hitboxes** enables the movement and collision overlay.
 
 ### Dash-jump techniques
 
@@ -54,12 +54,13 @@ Movement behavior was researched using the [Celeste community movement guide](ht
 - Eight-direction normalized dash, grounded and airborne charges, swept AABB collision.
 - Super, extended super, lower/faster hyper and wavedash, gradual momentum decay, wall slide, normal wall jump and upward-dash wall boost.
 - Spike hazards, deterministic moving hazards, springs and refilling crystals.
-- First authored challenge room, **01 · Faultline**, with a big opening super gap, tall-wall boost ascent, crystal-linked air dashes and a timed final hazard gap. The old scrolling movement course and seven practice starts remain selectable.
+- Two long authored stages: **01 · Faultline** (3400 × 780 units), with a big opening super gap, wall boost ascent, linked crystal dashes, a spring climb, a low-ceiling wavedash, a steep descent and timed gaps; **02 · Drift** (3500 × 960 units), with a descending spring route, opposite-side wall boost, elevated supers, crystal chains and moving hazards. The old scrolling movement course and seven practice starts remain selectable.
+- Smooth 960 × 540 camera with horizontal and vertical scrolling, velocity-based lookahead, and boundary clamping. Off-screen gameplay entities are culled from drawing, not simulation.
 - Quick reset after death, exit, death count, timer, pause, configurable controls, HUD and debug overlay.
 - Original anime-inspired geometric twin-tail girl, animated in Canvas with idle, running, jumping, falling, dashing, boosting, wall sliding, landing and death poses. Silver hair indicates a ready dash; muted lavender indicates a spent dash.
 - **The Abyss** (selected environment concept D): original faceted obsidian platforms with fine fracture details and pale lilac collision edges, layered floating monoliths, a broken distant ring, animated violet fog and dust. Coral spikes, mint crystals and gold springs retain distinct silhouettes. Art is drawn procedurally with Canvas, terrain meshes cached per static rectangle, and background effects respect the system reduced-motion preference. No external graphics, sound, or requests.
 
-Faultline starts at the intended hard difficulty instead of requiring a tutorial. Death resets the entire room, including crystals and hazard phase, with no mid-room checkpoint. The campaign target remains 15–25 authored rooms; one is currently complete in the simulation.
+The campaign starts at the intended hard difficulty instead of requiring a tutorial. Death resets the current stage, including crystals and hazard phase, with no mid-stage checkpoint. The campaign target remains 15–25 authored stages; two are currently complete in the simulation.
 
 ## Project structure
 
@@ -83,7 +84,7 @@ A room contains world-space geometry:
 - `finish` is an overlap region; it advances to the next room.
 - `stations` are practice spawns; `signs` are world-space text.
 
-The toolbar defaults to Faultline and lists the separate training practice starts. The campaign intentionally excludes the training room.
+The toolbar defaults to Faultline and lists Drift and the separate training practice starts. The campaign intentionally excludes the training room.
 
 ## Verification
 
@@ -93,19 +94,19 @@ Run from the project folder:
 node --test tests/*.test.js
 ```
 
-48 automated tests passed, covering standalone movement, collisions, all eight dash directions, dash-jump windows, extended super, hyper/wavedash, charge timing, momentum, buffering, coyote time, wall jumps, entities, safe stations, scripted routes through each course section, and game-loop/input/settings behavior with a DOM/canvas mock, plus character pose selection, render transforms, charge colors, and isolation from physics. Tests also verify both wall directions, upward dash cancellation, momentum and timing boundaries, level default selection, a full scripted input-only simulation of Faultline from spawn to exit, and alternate timings for its first three challenges. Art tests verify that the renderer is deterministic, terrain stays within its collision rectangle, off-screen terrain is culled and reduced-motion mode removes background movement. Tests do not require installation of a package.
+51 automated tests passed, covering standalone movement, collisions, all eight dash directions, dash-jump windows, extended super, hyper/wavedash, charge timing, momentum, buffering, coyote time, wall jumps, entities, safe stations, scripted routes through each course section, and game-loop/input/settings behavior with a DOM/canvas mock, plus character pose selection, render transforms, charge colors, and isolation from physics. Tests also verify both wall directions, upward dash cancellation, momentum and timing boundaries, level default selection, full scripted input-only simulations of Faultline and Drift from spawn to exit, alternate timings for Faultline’s first three challenges, and an integrated two-stage replay verifying camera scrolling, automatic progression, and cumulative run statistics. Art tests verify that the renderer is deterministic, terrain stays within its collision rectangle, off-screen terrain is culled and reduced-motion mode removes background movement. Tests do not require installation of a package.
 
-**Testing limitation:** the original prototype loaded and rendered on GitHub Pages in a real browser. The automated tests check mechanics, character rendering calls and the entire first-level route, but they do not replace human playtesting or feedback about difficulty and input timing.
+**Testing limitation:** the original prototype loaded and rendered on GitHub Pages in a real browser. The automated tests check mechanics, character rendering calls and both entire stage routes, but they do not replace human playtesting or feedback about difficulty and input timing.
 
 ## Handoff / next action
 
-The movement foundation and first campaign room are built. Before expanding the remaining 14–24 rooms, play Faultline on a PC and test:
+The movement foundation and first two long campaign stages are built. Before expanding the remaining 13–23 rooms, play Faultline and Drift on a PC and test:
 - Does running stop and reverse quickly enough?
 - Does jump height feel controllable and responsive?
 - Does dash distance and timing feel good?
 - Do the super and wavedash feel powerful and reliable? Is the extended window easy enough to learn?
 - Is the upward wall boost readable and controllable? Are wall jumping and instant resets predictable?
-- Does Faultline feel hard but fair on real input hardware?
+- Do Faultline and Drift feel hard but fair on real input hardware? Do the scrolling camera and whole-stage resets feel comfortable?
 - Does the browser layout fit the screen and do remapped keys work?
 
 Tune the constants and adjust the practice course based on that feedback. Then proceed to M2/M3 using AGENTS.md. Final levels, full difficulty tuning, room selection/progression saves, audio, and final polish remain intentionally deferred.

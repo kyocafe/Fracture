@@ -74,3 +74,47 @@ test('first level is the default, death resets the level and practice stays sele
   b.select(0);assert.equal(b.snapshot().roomId,'training');
   b.select('level1');assert.equal(b.snapshot().roomId,'faultline');assert.equal(b.snapshot().deaths,0);
 });
+test('long campaign scrolls in both axes and advances from Faultline to Drift',()=>{
+  // The same successful input-only routes as the standalone physics checks,
+  // replayed through the actual game loop. This supplies legal input states
+  // at fixed simulation ticks; it never sets player position or velocity.
+  const routes={
+    faultline:[[18,"r",""],[17,"r","d"],[63,"rj","j"],[29,"r",""],[32,"rj","j"],[14,"u","d"],[74,"lj","j"],[40,"r",""],[32,"rj","j"],[17,"r","d"],[59,"r","d"],[60,"",""],[46,"r",""],[17,"r","d"],[68,"rj","j"],[28,"r",""],[64,"rj","j"],[48,"r",""],[82,"r","d"],[33,"rj","j"],[17,"rv","d"],[24,"rj","j"],[124,"r","d"],[33,"rj","j"],[105,"r","d"],[59,"rj","j"],[60,"",""],[17,"r","d"],[68,"rj","j"],[55,"r",""]],
+    drift:[[25,"r",""],[17,"r","d"],[68,"rj","j"],[12,"",""],[1,"r",""],[91,"rj","j"],[45,"",""],[53,"r","d"],[72,"",""],[69,"l",""],[32,"lj","j"],[17,"u","d"],[79,"rj","j"],[34,"r",""],[17,"r","d"],[63,"rj","j"],[60,"r",""],[33,"rj","j"],[17,"r","d"],[78,"r","d"],[17,"r","d"],[59,"rj","j"],[62,"r",""],[33,"rj","j"],[54,"r","d"],[54,"",""],[48,"r",""],[74,"r","d"],[70,"",""],[17,"r","d"],[68,"rj","j"],[73,"r",""]],
+  };
+  const keys={r:"right",l:"left",u:"up",v:"down",j:"jump",d:"dash"};
+  const queue=Object.fromEntries(Object.entries(routes).map(([id,seq])=>[id,seq.flatMap(([ticks,held,pressed])=>
+    Array.from({length:ticks},(_,i)=>({held:[...held].map(k=>keys[k]),pressed:i===0?[...pressed].map(k=>keys[k]):[]})))]));
+  const b=boot(),original=b.F.stepPlayer,positions={faultline:{x:0,minY:Infinity,maxY:0},drift:{x:0,minY:Infinity,maxY:0}};
+  const tick={faultline:0,drift:0};
+  b.F.stepPlayer=(p,r,_,dt)=>{
+    const i=tick[r.id]++,item=queue[r.id][i];
+    assert(item,"script exhausted for "+r.id);
+    const ev=original(p,r,{held:a=>item.held.includes(a),pressed:a=>item.pressed.includes(a)},dt);
+    assert(!p.dead,"unexpected death in "+r.id+" at tick "+i);
+    if(ev.includes("finish"))assert.equal(i,queue[r.id].length-1);
+    return ev;
+  };
+  b.down("ArrowRight"); // starts the campaign timer; scripted input drives physics.
+  let seenDrift=false;
+  for(let i=0;i<1700&&!b.snapshot().finished;i++){
+    b.advance();
+    const s=b.snapshot(),cam=positions[s.roomId],r=b.F.rooms[s.roomIndex];
+    if(s.roomId==="drift"){
+      seenDrift=true;assert.equal(b.elements.station.value,"level2");
+      assert.equal(b.elements.roomName.textContent,"02 · Drift");
+    }
+    cam.x=Math.max(cam.x,s.camera.x);cam.minY=Math.min(cam.minY,s.camera.y);cam.maxY=Math.max(cam.maxY,s.camera.y);
+    assert(s.camera.x>=0&&s.camera.x<=r.width-960+.001);
+    assert(s.camera.y>=0&&s.camera.y<=r.height-540+.001);
+    assert(s.player.x>=s.camera.x-1&&s.player.x+s.player.w<=s.camera.x+961);
+    assert(s.player.y>=s.camera.y-1&&s.player.y+s.player.h<=s.camera.y+541);
+  }
+  assert(seenDrift&&b.snapshot().finished&&b.snapshot().deaths===0&&b.snapshot().elapsed>20);
+  for(const cam of Object.values(positions)){
+    assert(cam.x>2000);assert(cam.maxY-cam.minY>120);
+  }
+  b.select("level2");assert.equal(b.snapshot().roomId,"drift");assert.equal(b.snapshot().elapsed,0);
+  assert.equal(b.snapshot().player.x,64);
+  b.select("level1");assert.equal(b.snapshot().roomId,"faultline");
+});

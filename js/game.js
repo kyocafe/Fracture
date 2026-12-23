@@ -15,8 +15,10 @@
 
   // The campaign opens on level one. The original sandbox remains accessible
   // without being part of the campaign or affecting its timer/death count.
-  const levelOption=document.createElement("option");
-  levelOption.value="level1"; levelOption.textContent=F.rooms[1].name; station.append(levelOption);
+  for(let i=1;i<F.rooms.length;i++){
+    const levelOption=document.createElement("option");
+    levelOption.value="level"+i;levelOption.textContent=F.rooms[i].name;station.append(levelOption);
+  }
   for (const [i,s] of F.rooms[0].stations.entries()) {
     const option = document.createElement("option"); option.value=i; option.textContent="Practice · "+s.name; station.append(option);
   }
@@ -26,8 +28,11 @@
     return String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0")+"."+String(cs%100).padStart(2,"0");
   };
   function targetCamera() {
-    return { x:F.clamp(p.x+p.w/2-W*.42,0,Math.max(0,room.width-W)),
-      y:F.clamp(p.y+p.h/2-H*.60,0,Math.max(0,room.height-H)) };
+    // Preview landing areas before a fast dash or a long drop. Smooth movement
+    // remains in world coordinates and never scrolls the surrounding webpage.
+    const aheadX=F.clamp(p.vx*.14,-90,110),aheadY=F.clamp(p.vy*.07,-50,50);
+    return { x:F.clamp(p.x+p.w/2-W*.42+aheadX,0,Math.max(0,room.width-W)),
+      y:F.clamp(p.y+p.h/2-H*.60+aheadY,0,Math.max(0,room.height-H)) };
   }
   function resetAttempt() {
     room=F.makeRoom(roomIndex);
@@ -37,7 +42,9 @@
     animation=F.createCharacterAnimation();
   }
   function startCourse() {
-    roomIndex=station.value==="level1"?1:0;
+    const selection=/^level(\d+)$/.exec(station.value);
+    const requested=selection?Number(selection[1]):0;
+    roomIndex=requested>0&&F.rooms[requested]?requested:0;
     spawn=roomIndex===0?(F.rooms[0].stations[Number(station.value)] || F.rooms[0].spawn):F.rooms[roomIndex].spawn;
     elapsed=0; deaths=0; started=false; paused=false; finished=false;
     input.clear(); resetAttempt(); showOverlay();
@@ -82,7 +89,7 @@
         deaths++; respawn=.1; burst(p.x+p.w/2,p.y+p.h/2,color.hazard,16);
       } else if (ev.includes("finish")) {
         if (roomIndex>0 && roomIndex+1 < F.rooms.length) {
-          roomIndex++; spawn=F.rooms[roomIndex].spawn; resetAttempt();
+          roomIndex++; station.value="level"+roomIndex; spawn=F.rooms[roomIndex].spawn; input.clear(); resetAttempt();
         } else { finished=true; input.clear(); showOverlay(); }
       }
       if (p.dash || p.carry>0) {
@@ -154,10 +161,16 @@
     F.drawAbyssBackground(ctx,camera,W,H,sceneTime,reducedMotion);
     ctx.save();ctx.translate(-camera.x,-camera.y);
     for (const r of room.solids) F.drawAbyssTerrain(ctx,r,camera,W,H);
-    for (const r of room.spikes) drawSpikes(r);
-    for (const r of room.springs) drawSpring(r);
-    for (const r of room.crystals) drawCrystal(r);
-    for (const r of room.hazards) drawHazard(r);
+    const visible=(r,margin=36)=>r.x+r.w>=camera.x-margin&&r.x<=camera.x+W+margin&&
+      r.y+r.h>=camera.y-margin&&r.y<=camera.y+H+margin;
+    for (const r of room.spikes) if(visible(r))drawSpikes(r);
+    for (const r of room.springs) if(visible(r))drawSpring(r);
+    for (const r of room.crystals) if(visible(r))drawCrystal(r);
+    // Draw a hazard's entire travel track whenever any part is visible.
+    for (const r of room.hazards) if(visible({
+      x:Math.min(r.baseX,r.endX),y:Math.min(r.baseY,r.endY),
+      w:Math.abs(r.endX-r.baseX)+r.w,h:Math.abs(r.endY-r.baseY)+r.h,
+    }))drawHazard(r);
     for (const s of room.signs || []) {
       ctx.textBaseline="top";ctx.font="700 13px system-ui";ctx.fillStyle=color.accent;ctx.fillText(s.title,s.x,s.y);
       ctx.font="13px system-ui";ctx.fillStyle="#d1c6e0";ctx.fillText(s.detail,s.x,s.y+21);
@@ -165,7 +178,7 @@
     const f=room.finish;
     ctx.fillStyle="#8ce7d91a";ctx.fillRect(f.x,f.y,f.w,f.h);
     ctx.strokeStyle=color.accent;ctx.lineWidth=2;ctx.strokeRect(f.x,f.y,f.w,f.h);
-    ctx.font="700 12px system-ui";ctx.fillStyle=color.accent;ctx.fillText("EXIT",f.x+8,f.y-20);
+    ctx.font="700 12px system-ui";ctx.fillStyle=color.accent;ctx.fillText(roomIndex>0&&roomIndex+1<F.rooms.length?"NEXT":"EXIT",f.x+8,f.y-20);
     for(const t of trail) {
       ctx.globalAlpha=t.life/.12*.36;ctx.fillStyle=t.super?color.spring:color.accent;
       ctx.fillRect(t.x-5*t.dir-6,t.y-6,12,3);ctx.fillRect(t.x-8*t.dir-3,t.y+2,8,2);
