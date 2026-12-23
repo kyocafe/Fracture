@@ -9,9 +9,9 @@
   let roomIndex=1, room, p, spawn, camera, elapsed=0, deaths=0, paused=false, finished=false,
     respawn=0, started=false, trail=[], particles=[], capturing=null, beforeSettings=false;
   let hudTime="", hudDeaths=-1, hudCharge=-1, hudMove="";
-  let animation=F.createCharacterAnimation();
-  const color = { bg:"#121a20", terrain:"#26343e", edge:"#6c8290", pale:"#c6d7db",
-    accent:"#8ce7d9", muted:"#607681", hazard:"#ef826f", spring:"#f1cd81" };
+  let animation=F.createCharacterAnimation(), sceneTime=0;
+  const reducedMotion=typeof window.matchMedia==="function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const color = F.abyssPalette;
 
   // The campaign opens on level one. The original sandbox remains accessible
   // without being part of the campaign or affecting its timer/death count.
@@ -67,6 +67,7 @@
   }
   function update(dt) {
     if (paused || finished || dialog.open) return;
+    sceneTime+=dt;
     if (input.pressed("restart")) { restartAttempt(); return; }
     if (!started && (["left","right","jump","dash"].some(a=>input.held(a)||input.pressed(a)))) started=true;
     if (started) elapsed+=dt;
@@ -101,46 +102,47 @@
     particles=particles.filter(q=>q.life>0);
   }
 
-  function drawTerrain(r) {
-    ctx.fillStyle=color.terrain; ctx.fillRect(r.x,r.y,r.w,r.h);
-    ctx.strokeStyle="#3c4f5a"; ctx.lineWidth=1;
-    ctx.strokeRect(r.x+.5,r.y+.5,r.w-1,r.h-1);
-    ctx.fillStyle=color.edge; ctx.fillRect(r.x,r.y,r.w,3);
-    ctx.fillStyle="#23313a";
-    for (let x=r.x+12; x<r.x+r.w-7; x+=32) ctx.fillRect(x,r.y+14,6,2);
-  }
   function drawSpikes(r) {
     const count=Math.ceil(r.w/15), w=r.w/count;
-    ctx.fillStyle=color.hazard;
     for(let i=0;i<count;i++){
-      const x=r.x+i*w;
-      ctx.beginPath(); ctx.moveTo(x,r.y+r.h); ctx.lineTo(x+w/2,r.y);
+      const x=r.x+i*w,top=x+w/2;
+      ctx.fillStyle=color.hazard;
+      ctx.beginPath(); ctx.moveTo(x,r.y+r.h); ctx.lineTo(top,r.y);
       ctx.lineTo(x+w,r.y+r.h); ctx.closePath(); ctx.fill();
+      ctx.fillStyle="#ffad95";
+      ctx.beginPath();ctx.moveTo(x,r.y+r.h);ctx.lineTo(top,r.y);ctx.lineTo(top,r.y+r.h);
+      ctx.closePath();ctx.fill();
     }
+    ctx.fillStyle="#bc625e";ctx.fillRect(r.x,r.y+r.h-1,r.w,1);
     if ($("debug").checked) { ctx.strokeStyle="#ffddcb"; ctx.strokeRect(r.x,r.y,r.w,r.h); }
   }
   function drawHazard(r) {
-    ctx.fillStyle="#ef826f18"; ctx.strokeStyle="#80534f"; ctx.lineWidth=1;
+    ctx.fillStyle="#ef826f18"; ctx.strokeStyle="#9c6269"; ctx.lineWidth=1;
     ctx.beginPath(); ctx.moveTo(r.baseX+r.w/2,r.baseY+r.h/2);
     ctx.lineTo(r.endX+r.w/2,r.endY+r.h/2); ctx.stroke();
     ctx.fillStyle=color.hazard; ctx.fillRect(r.x,r.y,r.w,r.h);
-    ctx.strokeStyle="#682d2e"; ctx.lineWidth=2;
+    ctx.strokeStyle="#793d49"; ctx.lineWidth=2;
     ctx.strokeRect(r.x+4,r.y+4,r.w-8,r.h-8);
     ctx.beginPath(); ctx.moveTo(r.x+8,r.y+8); ctx.lineTo(r.x+r.w-8,r.y+r.h-8);
     ctx.moveTo(r.x+r.w-8,r.y+8); ctx.lineTo(r.x+8,r.y+r.h-8); ctx.stroke();
   }
   function drawCrystal(r) {
     ctx.save(); ctx.translate(r.x+r.w/2,r.y+r.h/2);
+    if(r.cooldown<=0){
+      const glow=ctx.createRadialGradient(0,0,1,0,0,r.w*.88);
+      glow.addColorStop(0,"#8ce7d934");glow.addColorStop(1,"#8ce7d900");
+      ctx.fillStyle=glow;ctx.fillRect(-r.w,-r.w,r.w*2,r.w*2);
+    }
     ctx.rotate(Math.PI/4); ctx.lineWidth=2;
-    ctx.strokeStyle=r.cooldown>0?"#46626b":color.accent;
-    ctx.fillStyle=r.cooldown>0?"#18232b":"#8ce7d922";
+    ctx.strokeStyle=r.cooldown>0?"#615c78":color.accent;
+    ctx.fillStyle=r.cooldown>0?"#201d32":"#8ce7d933";
     const size=r.w*.71; ctx.fillRect(-size/2,-size/2,size,size);
     ctx.strokeRect(-size/2,-size/2,size,size);
     if(r.cooldown<=0){ctx.fillStyle=color.accent; ctx.fillRect(-3,-3,6,6);}
     ctx.restore();
   }
   function drawSpring(r) {
-    ctx.fillStyle="#394046"; ctx.fillRect(r.x,r.y,r.w,r.h);
+    ctx.fillStyle="#352e46"; ctx.fillRect(r.x,r.y,r.w,r.h);
     ctx.strokeStyle=color.spring; ctx.lineWidth=2;
     ctx.strokeRect(r.x+1,r.y+1,r.w-2,r.h-2);
     ctx.fillStyle=color.spring; ctx.fillRect(r.x,r.y,r.w,4);
@@ -148,35 +150,17 @@
       ctx.beginPath();ctx.moveTo(x,r.y+12);ctx.lineTo(x+4,r.y+7);ctx.lineTo(x+8,r.y+12);ctx.stroke();
     }
   }
-  function drawBackground() {
-    ctx.fillStyle=color.bg; ctx.fillRect(0,0,W,H);
-    ctx.strokeStyle="#26323a"; ctx.lineWidth=1;
-    const offset=-camera.x*.27%96, yOff=-camera.y*.2%96;
-    for(let x=offset-96;x<W;x+=96) {
-      ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();
-    }
-    for(let y=yOff;y<H;y+=96) {
-      ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();
-    }
-    // Abstract parallax silhouettes, never collidable.
-    ctx.fillStyle="#1a252d";
-    for(let i=0;i<7;i++){const x=i*210-(camera.x*.12%210);const top=210+((i*83)%150);
-      ctx.fillRect(x,top,78,H-top); ctx.fillRect(x+78,top+65,48,H-top-65);
-    }
-    const gradient=ctx.createLinearGradient(0,0,0,H);gradient.addColorStop(0,"#0d151b88");gradient.addColorStop(1,"#10181e00");
-    ctx.fillStyle=gradient;ctx.fillRect(0,0,W,H);
-  }
   function draw() {
-    drawBackground();
+    F.drawAbyssBackground(ctx,camera,W,H,sceneTime,reducedMotion);
     ctx.save();ctx.translate(-camera.x,-camera.y);
-    for (const r of room.solids) if(r.x+r.w>camera.x&&r.x<camera.x+W) drawTerrain(r);
+    for (const r of room.solids) F.drawAbyssTerrain(ctx,r,camera,W,H);
     for (const r of room.spikes) drawSpikes(r);
     for (const r of room.springs) drawSpring(r);
     for (const r of room.crystals) drawCrystal(r);
     for (const r of room.hazards) drawHazard(r);
     for (const s of room.signs || []) {
       ctx.textBaseline="top";ctx.font="700 13px system-ui";ctx.fillStyle=color.accent;ctx.fillText(s.title,s.x,s.y);
-      ctx.font="13px system-ui";ctx.fillStyle="#b8c6cc";ctx.fillText(s.detail,s.x,s.y+21);
+      ctx.font="13px system-ui";ctx.fillStyle="#d1c6e0";ctx.fillText(s.detail,s.x,s.y+21);
     }
     const f=room.finish;
     ctx.fillStyle="#8ce7d91a";ctx.fillRect(f.x,f.y,f.w,f.h);
@@ -199,13 +183,13 @@
     // A horizontal position strip is meaningful on the training course.
     // Faultline doubles back vertically, so don't imply distance equals progress.
     if(roomIndex===0){
-      ctx.fillStyle="#10181fbb";ctx.fillRect(18,17,148,34);
-      ctx.font="600 11px system-ui";ctx.textBaseline="top";ctx.fillStyle="#a6bcc4";ctx.fillText("MOVEMENT COURSE",26,22);
-      ctx.fillStyle="#40555e";ctx.fillRect(26,40,132,2);
+      ctx.fillStyle="#151220bb";ctx.fillRect(18,17,148,34);
+      ctx.font="600 11px system-ui";ctx.textBaseline="top";ctx.fillStyle="#c4b9d5";ctx.fillText("MOVEMENT COURSE",26,22);
+      ctx.fillStyle="#514764";ctx.fillRect(26,40,132,2);
       ctx.fillStyle=color.accent;ctx.fillRect(26,40,132*F.clamp((p.x+p.w/2)/room.width,0,1),2);
     }
     if($("debug").checked) {
-      ctx.fillStyle="#0b1219df";ctx.fillRect(180,17,340,66);
+      ctx.fillStyle="#120f1edf";ctx.fillRect(180,17,340,66);
       ctx.font="12px monospace";ctx.fillStyle="#f5e592";
       ctx.fillText(p.state+" | dash "+p.charge+" | grounded "+p.grounded,188,22);
       ctx.fillText("vx "+p.vx.toFixed(1)+"  vy "+p.vy.toFixed(1),188,40);

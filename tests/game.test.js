@@ -18,14 +18,14 @@ function boot(){
     focus(){}
     showModal(){this.open=true;}
     close(){this.open=false;this.dispatch('close');}
-    getContext(){return new Proxy({createLinearGradient:()=>({addColorStop(){}})},{get(t,k){return t[k]??(()=>{});}});}
+    getContext(){return new Proxy({createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},{get(t,k){return t[k]??(()=>{});}});}
   }
   const elements=Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(m=>[m[1],new Element()]));
   const document=new Element();document.body=new Element('body');document.getElementById=id=>{assert(elements[id],"Missing HTML ID "+id);return elements[id]};document.createElement=tag=>new Element(tag);
   const window=new Element();let callback,clock=0,store=new Map();
   const sandbox=vm.createContext({document,window,console,performance:{now:()=>clock},requestAnimationFrame:fn=>{callback=fn},
     localStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)}});
-  for(const file of ['rooms.js','player.js','settings.js','character.js','game.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../js',file),'utf8'),sandbox,{filename:file});
+  for(const file of ['rooms.js','player.js','settings.js','character.js','abyss.js','game.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../js',file),'utf8'),sandbox,{filename:file});
   const F=sandbox.Fracture;
   return {elements,F,store,
     advance(n=1){for(let i=0;i<n;i++){const cb=callback;clock+=1000/60;cb(clock);}},

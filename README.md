@@ -56,7 +56,8 @@ Movement behavior was researched using the [Celeste community movement guide](ht
 - Spike hazards, deterministic moving hazards, springs and refilling crystals.
 - First authored challenge room, **01 · Faultline**, with a big opening super gap, tall-wall boost ascent, crystal-linked air dashes and a timed final hazard gap. The old scrolling movement course and seven practice starts remain selectable.
 - Quick reset after death, exit, death count, timer, pause, configurable controls, HUD and debug overlay.
-- Original anime-inspired geometric twin-tail girl, animated in Canvas with idle, running, jumping, falling, dashing, boosting, wall sliding, landing and death poses. Silver hair indicates a ready dash; muted lavender indicates a spent dash. No external graphics, sound, or requests.
+- Original anime-inspired geometric twin-tail girl, animated in Canvas with idle, running, jumping, falling, dashing, boosting, wall sliding, landing and death poses. Silver hair indicates a ready dash; muted lavender indicates a spent dash.
+- **The Abyss** (selected environment concept D): original faceted obsidian platforms with fine fracture details and pale lilac collision edges, layered floating monoliths, a broken distant ring, animated violet fog and dust. Coral spikes, mint crystals and gold springs retain distinct silhouettes. Art is drawn procedurally with Canvas, terrain meshes cached per static rectangle, and background effects respect the system reduced-motion preference. No external graphics, sound, or requests.
 
 Faultline starts at the intended hard difficulty instead of requiring a tutorial. Death resets the entire room, including crystals and hazard phase, with no mid-room checkpoint. The campaign target remains 15–25 authored rooms; one is currently complete in the simulation.
 
@@ -66,6 +67,7 @@ Faultline starts at the intended hard difficulty instead of requiring a tutorial
 - `style.css`: responsive interface and visual styling.
 - `js/player.js`: centralized physics constants, collision, player rules.
 - `js/character.js`: render-only procedural character art and animation, independent of physics.
+- `js/abyss.js`: deterministic environment renderer, cached obsidian geometry, parallax, haze and dust; no changes to collision geometry.
 - `js/rooms.js`: room dimensions, static rectangles, hazards, entities, signs, start/finish locations.
 - `js/settings.js`: keyboard bindings and preferences.
 - `js/game.js`: game loop, attempts, input orchestration, camera, canvas rendering, UI.
@@ -91,7 +93,7 @@ Run from the project folder:
 node --test tests/*.test.js
 ```
 
-45 automated tests passed, covering standalone movement, collisions, all eight dash directions, dash-jump windows, extended super, hyper/wavedash, charge timing, momentum, buffering, coyote time, wall jumps, entities, safe stations, scripted routes through each course section, and game-loop/input/settings behavior with a DOM/canvas mock, plus character pose selection, render transforms, charge colors, and isolation from physics. Tests also verify both wall directions, upward dash cancellation, momentum and timing boundaries, level default selection, a full unassisted input-only simulation of Faultline from spawn to exit, and alternate timings for its first three challenges. Tests do not require installation of a package.
+48 automated tests passed, covering standalone movement, collisions, all eight dash directions, dash-jump windows, extended super, hyper/wavedash, charge timing, momentum, buffering, coyote time, wall jumps, entities, safe stations, scripted routes through each course section, and game-loop/input/settings behavior with a DOM/canvas mock, plus character pose selection, render transforms, charge colors, and isolation from physics. Tests also verify both wall directions, upward dash cancellation, momentum and timing boundaries, level default selection, a full scripted input-only simulation of Faultline from spawn to exit, and alternate timings for its first three challenges. Art tests verify that the renderer is deterministic, terrain stays within its collision rectangle, off-screen terrain is culled and reduced-motion mode removes background movement. Tests do not require installation of a package.
 
 **Testing limitation:** the original prototype loaded and rendered on GitHub Pages in a real browser. The automated tests check mechanics, character rendering calls and the entire first-level route, but they do not replace human playtesting or feedback about difficulty and input timing.
 

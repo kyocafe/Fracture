@@ -1,6 +1,6 @@
 # Precision platformer — development handoff
 
-Status: Movement foundation and the first challenging campaign room (01 · Faultline) implemented. 45 automated tests passed, including a complete scripted Faultline route, alternate launch timings, upward wall boosts, extended dash-jumps, wavedashes and character animation. Human playtesting remains pending. See README for details.
+Status: Movement foundation and the first challenging campaign room (01 · Faultline) implemented. 48 automated tests passed, including a complete scripted Faultline route, alternate launch timings, upward wall boosts, extended dash-jumps, wavedashes, character animation and render-only Abyss environment art. Human playtesting remains pending. See README for details.
 Working title: FRACTURE (provisional, rename if desired).
 Continue room production after feedback on Faultline.
 
@@ -14,7 +14,7 @@ User-confirmed requirements:
 - Support super and extended super, down-diagonal hyper/wavedash, and the explicitly requested upward-dash wall boost. No ultras, demodashes, or signature gimmick.
 - Dash-refill crystals, springs, moving hazards, instant respawns, coyote time, jump buffering.
 - 15–25 original scrolling rooms; begin with an already difficult campaign room, with optional practice separate.
-- Minimalist geometric visuals with the selected original silver twin-tail anime girl in a blue jacket; keyboard controls with customizable bindings.
+- Selected environment concept D, **The Abyss**, with eerie indigo/violet parallax ruins, a broken distant ring, fog, and obsidian tiles. Original silver twin-tail anime girl in a blue jacket (concept C); keyboard controls with customizable bindings.
 - Separate HTML, CSS, and JavaScript files.
 - Keep the project small enough for fast, targeted development iterations.
 
@@ -34,6 +34,7 @@ Suggested files:
 - `js/game.js` — initialization, state machine, fixed update/render loop, room transitions, camera, HUD.
 - `js/player.js` — input, player state/physics and movement interactions.
 - `js/character.js` — render-only geometric character and animation, preserving the physics hitbox.
+- `js/abyss.js` — render-only Abyss environment art, cached deterministic terrain facets, parallax and atmospheric haze.
 - `js/rooms.js` — room data, world geometry, entities and checkpoints.
 - `js/settings.js` — bindings and small versioned local-storage saves.
 - `README.md` — controls, launch instructions, level-data guide, testing steps.
@@ -173,13 +174,13 @@ These are challenge outlines, not finished layouts or guaranteed reachable maps.
 
 ## 6. Visual and interaction direction
 
-- Dark neutral background, distinct solid platform silhouettes, restrained cyan player/refill accents and coral hazard accents.
+- The Abyss: near-black indigo/violet sky, floating angular monoliths at multiple parallax depths, a broken distant ring, slow violet fog and particles. Faceted obsidian terrain with fine fracture details and clear lilac collision edges. No background object collides. Keep mint refill crystals, coral hazards and gold springs distinct.
 - Player is the original compact geometric twin-tail girl (concept C), with angular silver hair, a blue jacket, dark boots/trousers, and a readable facing direction. Hair shifts to muted lavender when the dash is spent. Render idle, run, jump, fall, dash, boost, wall slide, landing, and death procedurally; do not change the movement hitbox. Hair and clothing details are cosmetic.
 - Use silhouettes, outlines, and motion cues in addition to color.
 - Clearly distinguish passable background decorations, solid terrain, spikes, crystals and moving hazards.
 - Clean HUD: room number, elapsed run time, deaths, dash-ready status. Pause/settings/room restart remain easy to find.
-- Add only small purposeful visual effects: dash trail, landing particles, death burst. Consider a reduced-effects option. Avoid disruptive shake or flashes that obscure hazards.
-- If sound is added, synthesize original short cues via Web Audio and provide mute. No music or external assets required for v1.
+- Add only small purposeful visual effects: dash trail, landing particles, death burst. Honor system reduced-motion preference for decorative background animation and parallax. Avoid disruptive shake or flashes that obscure hazards.
+- If sound is added, synthesize original short cues via Web Audio and provide mute. No music or external assets required for v1. The selected concept is implemented as original procedural Canvas geometry rather than baking the concept art into a level.
 
 ## 7. Implementation milestones and budget discipline
 
