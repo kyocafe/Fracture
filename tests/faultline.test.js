@@ -215,19 +215,60 @@ test("Drift: rebuilt mastery route needs extended supers, hypers, wall boost and
   step(17,["right"],["dash"]);land(150,["right"]);assert(p.y===394);
   // Long elevated gap and overhang: a full-height super cannot skip the descent.
   walk(1555);superjump(48);assert(p.x>2035&&p.x<2145&&p.y===369);
-  walk(2170);until(()=>p.y>=515,220,["right"]);
+  walk(2170);until(()=>p.y>=687,150,[]);
   step(17,["right"],["dash"]);land(180,[]);
   assert(p.x>2275&&p.x<2350&&p.y===704);
-  // Restore the dash on the floor before activating the non-refilling spring.
-  step(1,["right","jump"],["jump"]);until(()=>count("spring")===1,120,["right","jump"]);
-  step(47);step(17,["up","right"],["dash"]);land(150,["right"]);
-  assert(p.y===549&&p.x>=2515);
+  // Walk beneath the extended baffle, then activate the non-refilling spring.
+  walk(2408);step(20);
+  step(1,["jump"],["jump"]);until(()=>count("spring")===1,120,["jump"]);
+  // Stay between the two sideways spike strips and reach the left wall
+  // above the lower strip. Dash straight up, then jump off at full height.
+  until(()=>p.y+p.h<=599,70,[]);
+  until(()=>p.x<=2390+.001,80,["left"]);
+  step(17,["up"],["dash"]);step(1,["right","jump"],["jump"]);
+  assert(count("wallboost")===2&&p.charge===0&&p.vy<-600);
+  step(40,["right","jump"]);walk(2550);land(180,[]);
+  assert(p.y===549&&p.x>=2550);
   // Timed gap, second low corridor, and long final gap.
   walk(2574);superjump(54);assert(p.x>=3060&&p.y===544);
   walk(3105);hyper();assert(p.x>=3460&&p.y===544);
-  walk(3515);step(24);superjump(57);assert(p.x>=4030&&p.y===524);
+  walk(3515);superjump(57);assert(p.x>=4030&&p.y===524);
   until(()=>count("finish")===1,250,["right"]);
   assert(p.x>4310&&count("superdash")===4&&count("hyperdash")===2&&count("extended")===6);
+});
+test("Drift: a spring and one ordinary air dash cannot clear the spiked shaft",()=>{
+  // Sample the full spring arc at several lateral positions and all upward
+  // dash directions. No wall jump or second dash is supplied.
+  for(const x of [2405,2410,2415,2420,2425,2430,2435])for(let delay=0;delay<=95;delay++){
+    for(const aim of [["up"],["up","right"],["right"],["up","left"]]){
+      for(const approach of [[],["left"],["right"]]){
+        const r=F.makeRoom(2),p=F.createPlayer({x,y:688});
+        p.vy=C.spring;
+        run(delay,p,r,approach);
+        if(p.dead||p.grounded)continue;
+        run(17,p,r,aim,["dash"]);
+        for(let i=0;i<110&&!p.dead&&!p.grounded;i++){
+          tick(p,r,["right"]);
+          assert(p.x<2500,"plain air dash bypassed the shaft");
+        }
+      }
+    }
+  }
+});
+test("Drift: the wallboost passage is not a single-frame trick",()=>{
+  let success=0;
+  for(let delay=12;delay<=20;delay++){
+    const r=F.makeRoom(2),p=F.createPlayer({x:2390,y:557.5});
+    run(delay,p,r,["up"],["dash"]);
+    if(p.dead)continue;
+    const ev=tick(p,r,["right","jump"],["jump"]);
+    if(!ev.includes("wallboost"))continue;
+    for(let i=0;i<150&&!p.dead;i++){
+      tick(p,r,["right","jump"]);
+      if(p.grounded&&p.x>=2550&&p.y===549){success++;break;}
+    }
+  }
+  assert(success>=3,"wallboost passage must allow multiple jump timings");
 });
 test("Drift: plain supers cannot clear the four wide gaps without a subsequent air dash",()=>{
   // Probe an entire run-up range and all valid super launch timings.

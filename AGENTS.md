@@ -144,7 +144,7 @@ Room progression (20-room target; first two long stages implemented, other geome
 
 Group 1 — Movement (1–5)
 1. Implemented: Faultline — opening super gap, tall wall boost, return shelf, crystal-linked dashes, moving-hazard super gap, spring ascent, low-ceiling wavedash, descent and another timed gap.
-2. Implemented: Drift — four wide extended-super-to-air-dash gaps, narrow landing islands, two low-ceiling hyper/wave corridors with downward spikes, wall-boost/crystal ascent, a forced descent under an overhang, spring ascent, and moving hazards. Validate alternate launch positions; plain supers without a second air dash cannot reach the wide-gap islands.
+2. Implemented: Drift — four wide extended-super-to-air-dash gaps, narrow landing islands, two low-ceiling hyper/wave corridors with downward spikes, wall-boost/crystal ascent, a forced descent under a low overhang, a narrow upward-dash wallboost shaft with a non-refilling spring and opposing side spikes, and moving hazards. Validate alternate launch positions; plain supers without a second air dash cannot reach the wide-gap islands.
    - Both levels reset to their current-stage spawn on death, without mid-stage checkpoints. Faultline advances to Drift, carrying time/deaths; both are directly selectable.
 3. Wall slide/wall jump ascent with clear landings.
 4. Grounded horizontal dash-jump teaching sequence and a modest superdash gap.

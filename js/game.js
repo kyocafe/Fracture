@@ -108,18 +108,26 @@
   }
 
   function drawSpikes(r) {
-    const count=Math.ceil(r.w/15), w=r.w/count;
-    const tipY=r.dir==="down"?r.y+r.h:r.y, baseY=r.dir==="down"?r.y:r.y+r.h;
+    const sideways=r.dir==="left"||r.dir==="right";
+    const length=sideways?r.h:r.w, start=sideways?r.y:r.x;
+    const count=Math.ceil(length/15), w=length/count;
+    const reversed=r.dir==="down"||r.dir==="right";
+    const low=sideways?r.x:r.y, depth=sideways?r.w:r.h;
+    const tip=reversed?low+depth:low, base=reversed?low:low+depth;
+    const point=(along,across)=>sideways?[across,along]:[along,across];
     for(let i=0;i<count;i++){
-      const x=r.x+i*w,tip=x+w/2;
+      const x=start+i*w,mid=x+w/2;
       ctx.fillStyle=color.hazard;
-      ctx.beginPath(); ctx.moveTo(x,baseY); ctx.lineTo(tip,tipY);
-      ctx.lineTo(x+w,baseY); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(...point(x,base)); ctx.lineTo(...point(mid,tip));
+      ctx.lineTo(...point(x+w,base)); ctx.closePath(); ctx.fill();
       ctx.fillStyle="#ffad95";
-      ctx.beginPath();ctx.moveTo(x,baseY);ctx.lineTo(tip,tipY);ctx.lineTo(tip,baseY);
-      ctx.closePath();ctx.fill();
+      ctx.beginPath();ctx.moveTo(...point(x,base));ctx.lineTo(...point(mid,tip));
+      ctx.lineTo(...point(mid,base));ctx.closePath();ctx.fill();
     }
-    ctx.fillStyle="#bc625e";ctx.fillRect(r.x,r.dir==="down"?r.y:r.y+r.h-1,r.w,1);
+    ctx.fillStyle="#bc625e";
+    const edge=reversed?low:low+depth-1;
+    if(sideways)ctx.fillRect(edge,r.y,1,r.h);
+    else ctx.fillRect(r.x,edge,r.w,1);
     if ($("debug").checked) { ctx.strokeStyle="#ffddcb"; ctx.strokeRect(r.x,r.y,r.w,r.h); }
   }
   function drawHazard(r) {
