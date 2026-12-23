@@ -45,7 +45,7 @@
       { x: 72, y: 422, title: "RUN & JUMP", detail: "Clear the short gap." },
       { x: 484, y: 422, title: "DASH", detail: "Jump, then aim and dash across." },
       { x: 894, y: 350, title: "WALL JUMP", detail: "Touch the wall, then push off with jump." },
-      { x: 1168, y: 330, title: "SUPERDASH", detail: "Ground dash, then jump. Successful supers refund dash." },
+      { x: 1168, y: 330, title: "SUPERDASH", detail: "Ground dash, then jump. Delay slightly to extend." },
       { x: 1490, y: 422, title: "SPRING", detail: "Jump onto the pad, then dash toward the crystal." },
       { x: 2258, y: 380, title: "TIMING", detail: "Wait for the opening." },
       { x: 2670, y: 398, title: "WAVEDASH", detail: "Jump, dash down-forward, then jump on landing." },
@@ -104,7 +104,7 @@
     height: 960,
     spawn: { x: 64, y: 404 },
     // A deeper vertical route through a separate chain of islands, ending
-    // with a long super-to-air-dash gap.
+    // with a long extended-super-to-air-dash gap.
     solids: [
       { x: -32, y: 0, w: 32, h: 960 },
       { x: 4200, y: 0, w: 32, h: 960 },

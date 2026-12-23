@@ -31,15 +31,15 @@ Use **Controls** to customize keys. Settings are persisted via localStorage when
 
 | Technique | Input (default controls) | Result |
 | --- | --- | --- |
-| Super | On ground: hold Right/Left, press Shift, then Space | Full-height, high-speed jump; instantly refunds the dash on every valid launch |
-| Extended super | Same input, but jump about 133–200 ms after initiating the dash, while supported | Same jump and instant refund; delay changes the launch position |
+| Super | On ground: hold Right/Left, press Shift, then Space | Full-height, high-speed jump; early jump spends the dash |
+| Extended super | Same input, but jump about 133–200 ms after initiating the dash, while supported | Same jump, retains a dash charge |
 | Wavedash | Jump; near the apex, hold Down + Right/Left and press Shift; press Space just as you land | Faster, lower jump; retain charge if the ground-refill delay has elapsed |
 | Hyper | On ground: press Down + Right/Left + Shift, then Space | Same lower, faster launch as a wave; can be extended too |
 | Wall boost | Jump beside a wall, dash Up (or diagonally upward toward it), then press/hold Space while beside it within 200 ms of the dash | Keep upward dash momentum and kick away from the wall. Does not refill the dash |
 
-Use the **Super / extended super** or **Wavedash practice** start. Hold the flight direction to preserve boost momentum, and hold jump for full height. The dash indicator and last dash-jump readout tell you whether the move refunded or retained the charge. Every successful horizontal super (including simultaneous dash + jump and a valid coyote super) immediately returns the single charge. Release and press dash again to use it, even on the next physics tick. Hyper/wavedash still use the original timing-dependent retention rule; jump too late and you get an ordinary jump. If a wavedash dive is too high to reach ground in time, it does not boost.
+Use the **Super / extended super** or **Wavedash practice** start. Hold the flight direction to preserve boost momentum, and hold jump for full height. The dash indicator and last dash-jump readout tell you whether the move retained the charge. If you jump too early, the boost still works but spends the dash; too late, you get an ordinary jump. If a wavedash dive is too high to reach ground in time, it does not boost.
 
-The simulation retains the 140 ms ordinary dash movement, a 200 ms dash-jump window and a 133 ms normal ground-only recharge delay. The instant horizontal super refund bypasses that delay; it never stacks multiple charges. Super speed is 700 units/s with normal vertical jump velocity; hyper/wave speed is 875 units/s with half the normal vertical velocity. These are Fracture-specific initial values tuned to this prototype, rather than a recreation of another game's exact physics. No special key or separate ability is required.
+The simulation retains the 140 ms ordinary dash movement, a 200 ms dash-jump window and 133 ms ground-only recharge delay. Super speed is 700 units/s with normal vertical jump velocity; hyper/wave speed is 875 units/s with half the normal vertical velocity. These are Fracture-specific initial values tuned to this prototype, rather than a recreation of another game's exact physics. No special key or separate ability is required.
 
 ### Upward wall boost
 
@@ -54,7 +54,7 @@ Movement behavior was researched using the [Celeste community movement guide](ht
 - Eight-direction normalized dash, grounded and airborne charges, swept AABB collision.
 - Super, extended super, lower/faster hyper and wavedash, gradual momentum decay, wall slide, normal wall jump and upward-dash wall boost.
 - Spike hazards, deterministic moving hazards, springs and refilling crystals.
-- Two long authored stages: **01 · Faultline** (3400 × 780 units), with a big opening super gap, wall boost ascent, linked crystal dashes, a spring climb, a low-ceiling wavedash, a steep descent and timed gaps; **02 · Drift** (4200 × 960 units), with a descending spring route, opposite-side wall boost, elevated supers, crystal chains, moving hazards and a 400-unit final gap combining a super with its refunded air dash. The old scrolling movement course and seven practice starts remain selectable.
+- Two long authored stages: **01 · Faultline** (3400 × 780 units), with a big opening super gap, wall boost ascent, linked crystal dashes, a spring climb, a low-ceiling wavedash, a steep descent and timed gaps; **02 · Drift** (4200 × 960 units), with a descending spring route, opposite-side wall boost, elevated supers, crystal chains, moving hazards and a 400-unit final gap combining an extended super with its retained air dash. The old scrolling movement course and seven practice starts remain selectable.
 - Smooth 960 × 540 camera with horizontal and vertical scrolling, velocity-based lookahead, and boundary clamping. Off-screen gameplay entities are culled from drawing, not simulation.
 - Quick reset after death, exit, death count, timer, pause, configurable controls, HUD and debug overlay.
 - Original anime-inspired geometric twin-tail girl, animated in Canvas with idle, running, jumping, falling, dashing, boosting, wall sliding, landing and death poses. Silver hair indicates a ready dash; muted lavender indicates a spent dash.
@@ -94,7 +94,7 @@ Run from the project folder:
 node --test tests/*.test.js
 ```
 
-53 automated tests passed, covering standalone movement, collisions, all eight dash directions, dash-jump windows, extended super, hyper/wavedash, charge timing, momentum, buffering, coyote time, wall jumps, entities, safe stations, scripted routes through each course section, and game-loop/input/settings behavior with a DOM/canvas mock, plus character pose selection, render transforms, charge colors, and isolation from physics. Tests also verify both wall directions, upward dash cancellation, momentum and timing boundaries, level default selection, full scripted input-only simulations of Faultline and Drift from spawn to exit, all 25 valid fixed-step super launch timings in both directions, immediate subsequent dashes, coyote refund, alternate timings for Faultline’s first three challenges, and an integrated two-stage replay verifying camera scrolling, automatic progression, and cumulative run statistics. Art tests verify that the renderer is deterministic, terrain stays within its collision rectangle, off-screen terrain is culled and reduced-motion mode removes background movement. Tests do not require installation of a package.
+52 automated tests passed, covering standalone movement, collisions, all eight dash directions, dash-jump windows, extended super, hyper/wavedash, charge timing, momentum, buffering, coyote time, wall jumps, entities, safe stations, scripted routes through each course section, and game-loop/input/settings behavior with a DOM/canvas mock, plus character pose selection, render transforms, charge colors, and isolation from physics. Tests also verify both wall directions, upward dash cancellation, momentum and timing boundaries, level default selection, full scripted input-only simulations of Faultline and Drift from spawn to exit, every valid super launch timing and its recharge boundary in both directions, alternate timings for Faultline’s first three challenges, and an integrated two-stage replay verifying camera scrolling, automatic progression, and cumulative run statistics. Art tests verify that the renderer is deterministic, terrain stays within its collision rectangle, off-screen terrain is culled and reduced-motion mode removes background movement. Tests do not require installation of a package.
 
 **Testing limitation:** the original prototype loaded and rendered on GitHub Pages in a real browser. The automated tests check mechanics, character rendering calls and both entire stage routes, but they do not replace human playtesting or feedback about difficulty and input timing.
 
@@ -104,7 +104,7 @@ The movement foundation and first two long campaign stages are built. Before exp
 - Does running stop and reverse quickly enough?
 - Does jump height feel controllable and responsive?
 - Does dash distance and timing feel good?
-- Do the super and wavedash feel powerful and reliable? Is the instant super refund responsive? Is the wave extension window easy enough to learn?
+- Do the super and wavedash feel powerful and reliable? Is the extended window easy enough to learn?
 - Is the upward wall boost readable and controllable? Are wall jumping and instant resets predictable?
 - Do Faultline and Drift feel hard but fair on real input hardware? Do the scrolling camera and whole-stage resets feel comfortable?
 - Does the browser layout fit the screen and do remapped keys work?

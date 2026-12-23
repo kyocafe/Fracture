@@ -1,6 +1,6 @@
 # Precision platformer — development handoff
 
-Status: Movement foundation and two long scrolling campaign stages (01 · Faultline, 3400 × 780; 02 · Drift, 4200 × 960) implemented. 53 automated tests passed, including complete input-only routes for both stages, integrated camera/advancement replay, instant super refund at every valid timing, alternate launch timings, upward wall boosts, extended dash-jumps, wavedashes, character animation and render-only Abyss environment art. Human playtesting remains pending. See README for details.
+Status: Movement foundation and two long scrolling campaign stages (01 · Faultline, 3400 × 780; 02 · Drift, 4200 × 960) implemented. 52 automated tests passed, including complete input-only routes for both stages, integrated camera/advancement replay, the full super retention timing window, alternate launch timings, upward wall boosts, extended dash-jumps, wavedashes, character animation and render-only Abyss environment art. Human playtesting remains pending. See README for details.
 Working title: FRACTURE (provisional, rename if desired).
 Continue room production after feedback on Faultline and Drift.
 
@@ -11,7 +11,7 @@ Build an original, challenging 2D browser precision platformer. The movement can
 User-confirmed requirements:
 - Simplified Celeste-like movement; difficult but fair, approximately B-side challenge.
 - Running, variable-height jumping, an eight-direction air/ground dash, wall jumping, and a superdash (grounded horizontal dash-jump).
-- Support super and extended super (every successful horizontal super instantly refunds one dash; no delay), down-diagonal hyper/wavedash, and the explicitly requested upward-dash wall boost. No ultras, demodashes, or signature gimmick.
+- Support super and extended super, down-diagonal hyper/wavedash, and the explicitly requested upward-dash wall boost. No ultras, demodashes, or signature gimmick.
 - Dash-refill crystals, springs, moving hazards, instant respawns, coyote time, jump buffering.
 - 15–25 original scrolling stages, spanning several viewports horizontally and vertically; begin with an already difficult campaign room, with optional practice separate.
 - Selected environment concept D, **The Abyss**, with eerie indigo/violet parallax ruins, a broken distant ring, fog, and obsidian tiles. Original silver twin-tail anime girl in a blue jacket (concept C); keyboard controls with customizable bindings.
@@ -93,14 +93,14 @@ Dash:
 - Arrow keys/WASD choose cardinal or diagonal direction. Normalize diagonal vector magnitude.
 - Dash button uses a fresh press, not repeated firing from holding the key. Without directional input, use horizontal facing.
 - Available on land and in air; consume one charge at start. Temporarily suspend gravity during the dash. Stop or safely cancel the dash when colliding with a solid wall; prevent tunneling.
-- Refill on solid ground once the 133 ms delay has elapsed, even during the tail of a dash; a crystal still refills immediately. Successful horizontal supers bypass this delay and instantly refund the single charge. Never grant charge just because the timer expired in midair.
+- Refill on solid ground once the 133 ms delay has elapsed, even during the tail of a dash; a crystal still refills immediately. Never grant charge just because the timer expired in midair.
 - At dash end, return to ordinary physics with a controlled carry velocity rather than instantly freezing.
 - Show dash availability through the player's outline/shape and color, not color alone.
 
 Dash-jump family (original implementation inspired by familiar platforming techniques):
 - Super: horizontal dash followed by jump while supported (including a brief coyote interval), within 200 ms of starting the dash. Launch horizontally at 700 and vertically at -460 units/s; the jump can be shortened by releasing jump.
 - Down-diagonal dash into a floor followed by jump uses the lower, faster variant. A dash started on the floor is a hyper; a dash started in midair and landed is a wavedash. Convert the dive into a short horizontal slide on contact, without resetting the dash age.
-- Every valid horizontal super restores the single dash charge and clears the refill lock on the launch tick, including simultaneous dash + jump and coyote supers. A new dash press may consume it on the very next tick. Extension timing still changes the launch position, but not the refund. Hyper/wavedash remain timing-dependent: early jumps spend the charge; jumps after a valid ground refill (133–200 ms) retain it. Airborne timer expiration never grants a refill by itself.
+- Early jumps spend the charge. If the player is still supported after the 133 ms refill delay, a correctly timed jump retains the single charge. The extension window is approximately 133–200 ms. Airborne timer expiration never grants a refill by itself.
 - Maintain high horizontal speed with slower overspeed braking while matching the launch direction, and ordinary air acceleration when releasing or reversing input.
 - Consume one buffered jump per dash. Clear the boost window on springs and blocked horizontal/vertical dash collisions. Straight down and upward dashes are not eligible for ground dash-jumps; upward dashes support the separate wall boost.
 - These are tuned Fracture timings and velocities, not identical Celeste source code or physics. Avoid adding further specialized tech or uncapped speed stacking.
@@ -144,7 +144,7 @@ Room progression (20-room target; first two long stages implemented, other geome
 
 Group 1 — Movement (1–5)
 1. Implemented: Faultline — opening super gap, tall wall boost, return shelf, crystal-linked dashes, moving-hazard super gap, spring ascent, low-ceiling wavedash, descent and another timed gap.
-2. Implemented: Drift — deeper vertical scroll, spring route, opposite-side wall boost, elevated supers, crystal chains, spring ascent, moving hazards and a 400-unit final gap using the refunded super dash.
+2. Implemented: Drift — deeper vertical scroll, spring route, opposite-side wall boost, elevated supers, crystal chains, spring ascent, moving hazards and a 400-unit final gap using an extended super and retained air dash.
    - Both levels reset to their current-stage spawn on death, without mid-stage checkpoints. Faultline advances to Drift, carrying time/deaths; both are directly selectable.
 3. Wall slide/wall jump ascent with clear landings.
 4. Grounded horizontal dash-jump teaching sequence and a modest superdash gap.
@@ -223,7 +223,7 @@ Movement:
 - All eight dash directions have consistent speed; one dash per airtime unless refilled.
 - Dash into narrow walls does not cross or embed player; hazards are detected at high speeds.
 - Wall slide/jump works from either side.
-- Supers give greater reach than a normal jump; down-diagonal hypers/wavedashes have a lower, faster arc. Every successful horizontal super refunds immediately; early hyper/wave boosts spend their charge, extended hyper/wave boosts retain it only after valid ground contact during the refill window, and expired/blocked dashes cannot trigger an invalid boost or refund.
+- Supers give greater reach than a normal jump; down-diagonal hypers/wavedashes have a lower, faster arc. Early boosts spend their charge, extended boosts retain it only after valid ground contact during the refill window, and expired/blocked dashes cannot trigger an invalid boost.
 - Springs and crystals activate once per contact/cooldown as intended.
 
 World:

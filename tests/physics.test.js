@@ -67,18 +67,17 @@ test('wall slide and wall jump function symmetrically',()=>{
     assert(p.vx*dir<0&&p.vy<0);
   }
 });
-test('ground dash + buffered jump refunds the dash and retains forward boost',()=>{
+test('ground dash + buffered jump activates superdash, spends charge and retains forward boost',()=>{
   const r=mkRoom(),p=spawn();
   settle(p,r);step(p,r,['right'],['dash']);
   let events=step(p,r,['right','jump'],['jump']);
   for(let i=0;i<4;i++)events=events.concat(step(p,r,['right','jump']));
   assert.equal(events.filter(x=>x==='superdash').length,1);
   assert(p.vx>C.run && p.vy<0);
-  assert.equal(p.charge,1);assert(!p.dash);
-  assert.equal(events.filter(x=>x==='dashrefund').length,1);
-  assert(p.lastTechnique.retained);
-  assert(step(p,r,['up','jump'],['dash']).includes('dash'));
-  assert.equal(p.charge,0);
+  assert.equal(p.charge,0);assert(!p.dash);
+  assert(!step(p,r,['right','jump'],['dash']).includes('dash'));
+  for(let i=0;i<100;i++)step(p,r,['right','jump']);
+  assert(p.grounded && p.charge===1);
 });
 test('superdash has greater horizontal jump reach than normal jump',()=>{
   const r=mkRoom(),normal=spawn(),sup=spawn();
@@ -95,7 +94,7 @@ test('airborne horizontal and upward-diagonal dashes cannot activate superdash',
   for(const [r,held] of [[mkRoom({solids:[]}),['right']],[mkRoom(),['up','right']]]){
     const p=spawn();step(p,r,held,['dash']);let ev=[];
     for(let i=0;i<6;i++)ev=ev.concat(step(p,r,[...held,'jump'],i===3?['jump']:[]));
-    assert(!ev.includes('superdash'));assert(!ev.includes('dashrefund'));assert.equal(p.charge,0);
+    assert(!ev.includes('superdash'));
   }
 });
 test('crystal refills one charge and has a cooldown; spring launches without refill',()=>{
@@ -173,14 +172,14 @@ test('actual practice course: moving hazard can be cleared',()=>{
   s.step(1,['right'],['dash']);s.step(100,['right']);assert(s.p.x>2492&&s.p.grounded);
 });
 
-test('both quick and extended supers refund instantly; late inputs do not count',()=>{
+test('extended super refills only after the delay; early, extended, and late inputs are distinct',()=>{
   for (const dir of [-1,1]) {
     const r=mkRoom(),key=dir===1?'right':'left';
     const a=spawn(600),b=spawn(600),late=spawn(600);
     // Simultaneous press is a quick super; holding a direction is not required.
     a.facing=dir;
     assert(step(a,r,['jump'],['dash','jump']).includes('superdash'));
-    assert.equal(a.charge,1);assert.equal(a.refillLock,0);assert.equal(a.vx,C.superX*dir);
+    assert.equal(a.charge,0);assert.equal(a.vx,C.superX*dir);
     step(b,r,[key],['dash']);
     for(let i=0;i<16;i++)step(b,r,[key]);
     assert.equal(b.charge,1);
@@ -192,6 +191,20 @@ test('both quick and extended supers refund instantly; late inputs do not count'
     assert.deepEqual(step(late,r,[key,'jump'],['jump']),['jump']);
   }
 });
+test('super dash retention is timing-dependent at every valid launch tick',()=>{
+  const r=mkRoom();
+  for(const dir of [-1,1])for(let ticks=0;ticks<=24;ticks++){
+    const p=spawn(600),key=dir===1?'right':'left';
+    for(let i=0;i<ticks;i++)step(p,r,[key],i===0?['dash']:[]);
+    const events=step(p,r,[key,'jump'],ticks===0?['dash','jump']:['jump']);
+    assert(events.includes('superdash'),`direction ${dir}, tick ${ticks}`);
+    const retained=ticks>=16;
+    assert.equal(p.charge,+retained);
+    assert.equal(p.lastTechnique.extended,retained);
+    assert.equal(step(p,r,['up','jump'],['dash']).includes('dash'),retained);
+    assert.equal(p.charge,0);
+  }
+});
 test('same-direction momentum decays gradually; reversing remains possible',()=>{
   const r=mkRoom(),a=spawn(300),b=spawn(300);
   step(a,r,['right','jump'],['dash','jump']);step(b,r,['right','jump'],['dash','jump']);
@@ -199,36 +212,15 @@ test('same-direction momentum decays gradually; reversing remains possible',()=>
   assert(a.vx>C.run*2);assert(b.vx<a.vx-80);
   assert(a.vy<0&&b.vy<0);
 });
-test('valid coyote super refunds once; the subsequent air dash does not refill on cooldown',()=>{
+test('dash cooldown alone cannot refill in midair, even with coyote super',()=>{
   const r=mkRoom({solids:[{x:0,y:200,w:120,h:50}]}),p=spawn(112);
   step(p,r,['right'],['dash']);
   step(p,r,['right']);
   assert(!p.grounded);
-  const ev=step(p,r,['right','jump'],['jump']);
-  assert(ev.includes('superdash')&&ev.includes('dashrefund'));
-  assert.equal(p.charge,1);
-  assert(step(p,r,['up','jump'],['dash']).includes('dash'));
+  assert(step(p,r,['right','jump'],['jump']).includes('superdash'));
   assert.equal(p.charge,0);
-  for(let i=0;i<24;i++)step(p,r,['right','jump']);
+  for(let i=0;i<20;i++)step(p,r,['right','jump']);
   assert.equal(p.charge,0);
-  assert(!step(p,r,['right'],['dash']).includes('dash'));
-});
-test('super refund is available on the next tick at every valid timing in both directions',()=>{
-  const r=mkRoom();
-  for(const dir of [-1,1])for(let delay=0;delay<=24;delay++){
-    const p=spawn(600),key=dir===1?'right':'left';
-    for(let i=0;i<delay;i++)step(p,r,[key],i===0?['dash']:[]);
-    const ev=step(p,r,[key,'jump'],delay===0?['dash','jump']:['jump']);
-    assert(ev.includes('superdash')&&ev.includes('dashrefund'),`direction ${dir}, delay ${delay}`);
-    assert.equal(p.charge,1);
-    assert.equal(p.refillLock,0);
-    assert(p.lastTechnique.retained&&!p.grounded);
-    assert(step(p,r,['up','jump'],['dash']).includes('dash'));
-    assert.equal(p.charge,0);
-    for(let i=0;i<22;i++)step(p,r,['jump']);
-    assert.equal(p.charge,0);
-    assert(!step(p,r,['up'],['dash']).includes('dash'));
-  }
 });
 test('a down-diagonal airborne dash that lands late gives an extended wavedash',()=>{
   for(const dir of [-1,1]){

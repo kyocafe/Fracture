@@ -97,7 +97,7 @@
           trail.push({x:p.x+p.w/2,y:p.y+p.h*.5,life:.12,super:p.carry>0,dir:p.dash?.x||p.facing});
       }
       if (["superdash","hyperdash","wavedash","wallboost"].some(k=>ev.includes(k)))
-        burst(p.x+p.w/2,p.y+p.h/2,(ev.includes("extended")||ev.includes("dashrefund"))?color.accent:color.spring,10);
+        burst(p.x+p.w/2,p.y+p.h/2,ev.includes("extended")?color.accent:color.spring,10);
       if (ev.includes("land")) burst(p.x+p.w/2,p.y+p.h,color.muted,5);
       if (ev.includes("crystal")) burst(p.x+p.w/2,p.y+p.h/2,color.accent);
       const target=targetCamera(), t=1-Math.exp(-9*dt);
@@ -215,7 +215,7 @@
       $("dashStatus").classList.toggle("spent",!p.charge);hudCharge=p.charge;}
     const move=p.lastTechnique;
     const names={superdash:"Super",hyperdash:"Hyper",wavedash:"Wavedash",wallboost:"Wall boost"};
-    const last=move ? (move.extended?"Extended ":"")+names[move.kind]+(move.kind==="superdash"?" · dash refunded":move.extended||move.retained?" · dash retained":" · dash spent") : "—";
+    const last=move ? (move.extended?"Extended ":"")+names[move.kind]+(move.extended||move.retained?" · dash retained":" · dash spent") : "—";
     if(last!==hudMove){$("lastMove").textContent="Dash-jump: "+last;hudMove=last;}
   }
   function updateHints() {

@@ -78,8 +78,8 @@
     p.grounded = onGround;
     if (dx) p.facing = dx;
     p.lock = Math.max(0, p.lock - dt);
-    // Normal ground recharge still uses its delay. Successful horizontal
-    // supers have an explicit instant refund below, independently of that timer.
+    // Ground contact and the time since starting the dash are separate:
+    // an extended dash-jump can carry a charge only if it was refilled on solid ground.
     p.coyote = onGround ? C.coyote : Math.max(0, p.coyote-dt);
     if (onGround && p.vy >= 0 && p.refillLock <= E) p.charge = 1;
     if (p.tech && onGround) p.tech.touched = true;
@@ -128,17 +128,9 @@
       jump(p, isSuper ? C.superY : C.waveY, tech.dir*(isSuper ? C.superX : C.waveX));
       p.facing = tech.dir;
       p.carry = 1; p.boostKind = tech.kind;
-      // A valid super always returns its single dash on the launch step,
-      // even if the player jumps immediately or from the coyote window.
-      // The previous timing-dependent extension remains for hypers/waves.
-      if (isSuper) {
-        p.charge = 1;
-        p.refillLock = 0;
-      }
-      p.lastTechnique = { kind: tech.kind, extended, retained: p.charge === 1 };
+      p.lastTechnique = { kind: tech.kind, extended };
       onGround = false;
       events.push(tech.kind);
-      if (isSuper) events.push("dashrefund");
       if (extended) events.push("extended");
     } else if (!p.dash && p.jumpBuffer > 0) {
       if (onGround || p.coyote > 0) {
