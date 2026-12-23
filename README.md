@@ -4,7 +4,7 @@ Original minimalist geometric precision platformer, built in vanilla HTML, CSS a
 
 ## Play in a browser
 
-GitHub Pages is intended to serve this static project from the `main` branch, repository root, at <https://kyocafe.github.io/Fracture/> once Pages is enabled.
+Play the prototype on GitHub Pages: <https://kyocafe.github.io/Fracture/>.
 
 ## Run it locally
 
@@ -51,7 +51,7 @@ Movement behavior was researched using the [Celeste community movement guide](ht
 - Spike hazards, deterministic moving hazards, springs and refilling crystals.
 - One scrolling original movement course and seven practice starts.
 - Quick reset after death, exit, death count, timer, pause, configurable controls, HUD and debug overlay.
-- Geometric art drawn from Canvas shapes; no external graphics, sound, or requests.
+- Original anime-inspired geometric twin-tail girl, animated in Canvas with idle, running, jumping, falling, dashing, boosting, wall sliding, landing and death poses. Silver hair indicates a ready dash; muted lavender indicates a spent dash. No external graphics, sound, or requests.
 
 This is a mechanics sandbox, not the final B-side-difficulty game. The target remains 15–25 authored rooms after movement tuning.
 
@@ -60,6 +60,7 @@ This is a mechanics sandbox, not the final B-side-difficulty game. The target re
 - `index.html`: canvas and game controls.
 - `style.css`: responsive interface and visual styling.
 - `js/player.js`: centralized physics constants, collision, player rules.
+- `js/character.js`: render-only procedural character art and animation, independent of physics.
 - `js/rooms.js`: room dimensions, static rectangles, hazards, entities, signs, start/finish locations.
 - `js/settings.js`: keyboard bindings and preferences.
 - `js/game.js`: game loop, attempts, input orchestration, camera, canvas rendering, UI.
@@ -85,9 +86,9 @@ Run from the project folder:
 node --test tests/*.test.js
 ```
 
-30 automated tests passed, covering standalone movement, collisions, all eight dash directions, dash-jump windows, extended super, hyper/wavedash, charge timing, momentum, buffering, coyote time, wall jumps, entities, safe stations, scripted routes through each course section, and game-loop/input/settings behavior with a DOM/canvas mock. Tests do not require installation of a package.
+35 automated tests passed, covering standalone movement, collisions, all eight dash directions, dash-jump windows, extended super, hyper/wavedash, charge timing, momentum, buffering, coyote time, wall jumps, entities, safe stations, scripted routes through each course section, and game-loop/input/settings behavior with a DOM/canvas mock, plus character pose selection, render transforms, charge colors, and isolation from physics. Tests do not require installation of a package.
 
-**Testing limitation:** the original prototype loaded and rendered on GitHub Pages in a real browser. The 30 automated tests check the revised dash-jump mechanics, but they do not replace player feedback about movement feel, timing on physical hardware, or manually playing the entire course end-to-end.
+**Testing limitation:** the original prototype loaded and rendered on GitHub Pages in a real browser. The automated tests check mechanics and character rendering calls, but they do not replace player feedback about movement feel, timing on physical hardware, or manually playing the entire course end-to-end.
 
 ## Handoff / next action
 

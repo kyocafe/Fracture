@@ -25,7 +25,7 @@ function boot(){
   const window=new Element();let callback,clock=0,store=new Map();
   const sandbox=vm.createContext({document,window,console,performance:{now:()=>clock},requestAnimationFrame:fn=>{callback=fn},
     localStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)}});
-  for(const file of ['rooms.js','player.js','settings.js','game.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../js',file),'utf8'),sandbox,{filename:file});
+  for(const file of ['rooms.js','player.js','settings.js','character.js','game.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../js',file),'utf8'),sandbox,{filename:file});
   const F=sandbox.Fracture;
   return {elements,F,store,
     advance(n=1){for(let i=0;i<n;i++){const cb=callback;clock+=1000/60;cb(clock);}},

@@ -9,6 +9,7 @@
   let roomIndex=0, room, p, spawn, camera, elapsed=0, deaths=0, paused=false, finished=false,
     respawn=0, started=false, trail=[], particles=[], capturing=null, beforeSettings=false;
   let hudTime="", hudDeaths=-1, hudCharge=-1, hudMove="";
+  let animation=F.createCharacterAnimation();
   const color = { bg:"#121a20", terrain:"#26343e", edge:"#6c8290", pale:"#c6d7db",
     accent:"#8ce7d9", muted:"#607681", hazard:"#ef826f", spring:"#f1cd81" };
 
@@ -27,6 +28,7 @@
     room=F.makeRoom(roomIndex);
     p=F.createPlayer(spawn);
     camera=targetCamera(); respawn=0; trail=[]; particles=[];
+    animation=F.createCharacterAnimation();
   }
   function startCourse() {
     roomIndex=0; spawn=F.rooms[0].stations[Number(station.value)] || F.rooms[0].spawn;
@@ -67,6 +69,7 @@
     } else {
       F.advanceRoom(room,dt);
       const ev=F.stepPlayer(p,room,input,dt);
+      F.advanceCharacterAnimation(animation,p,dt,ev);
       if (ev.includes("death")) {
         deaths++; respawn=.1; burst(p.x+p.w/2,p.y+p.h/2,color.hazard,16);
       } else if (ev.includes("finish")) {
@@ -75,8 +78,8 @@
         } else { finished=true; input.clear(); showOverlay(); }
       }
       if (p.dash || p.carry>0) {
-        if (trail.length===0 || Math.hypot(trail.at(-1).x-p.x,trail.at(-1).y-p.y)>7)
-          trail.push({x:p.x,y:p.y,life:.12,super:p.carry>0});
+        if (trail.length===0 || Math.hypot(trail.at(-1).x-(p.x+p.w/2),trail.at(-1).y-(p.y+p.h*.5))>9)
+          trail.push({x:p.x+p.w/2,y:p.y+p.h*.5,life:.12,super:p.carry>0,dir:p.dash?.x||p.facing});
       }
       if (["superdash","hyperdash","wavedash"].some(k=>ev.includes(k)))
         burst(p.x+p.w/2,p.y+p.h/2,ev.includes("extended")?color.accent:color.spring,10);
@@ -173,23 +176,13 @@
     ctx.strokeStyle=color.accent;ctx.lineWidth=2;ctx.strokeRect(f.x,f.y,f.w,f.h);
     ctx.font="700 12px system-ui";ctx.fillStyle=color.accent;ctx.fillText("EXIT",f.x+8,f.y-20);
     for(const t of trail) {
-      ctx.globalAlpha=t.life/.12*.3;ctx.fillStyle=t.super?color.spring:color.accent;ctx.fillRect(t.x,t.y,p.w,p.h);
+      ctx.globalAlpha=t.life/.12*.36;ctx.fillStyle=t.super?color.spring:color.accent;
+      ctx.fillRect(t.x-5*t.dir-6,t.y-6,12,3);ctx.fillRect(t.x-8*t.dir-3,t.y+2,8,2);
     }
     ctx.globalAlpha=1;
     for(const q of particles){ctx.globalAlpha=Math.max(0,q.life/q.max);ctx.fillStyle=q.col;ctx.fillRect(q.x,q.y,3,3);}
     ctx.globalAlpha=1;
-    if (!p.dead) {
-      const lean=p.dash?p.dash.x*3:Math.sign(p.vx)*1;
-      ctx.save();ctx.translate(Math.round(p.x),Math.round(p.y));
-      const hue=p.charge?color.accent:"#b8c7cc";
-      ctx.strokeStyle=hue;ctx.fillStyle=p.charge?"#29483f":"#354149";ctx.lineWidth=2;
-      ctx.fillRect(1,1,p.w-2,p.h-2);ctx.strokeRect(1,1,p.w-2,p.h-2);
-      ctx.fillStyle=hue;
-      ctx.beginPath();
-      ctx.moveTo(p.w/2+5*p.facing,8);ctx.lineTo(p.w/2-3*p.facing,4);ctx.lineTo(p.w/2-3*p.facing,12);ctx.closePath();ctx.fill();
-      if(p.charge){ctx.fillRect(5+lean*.2,18,10,3);} else {ctx.strokeRect(5,18,10,3);}
-      ctx.restore();
-    }
+    F.drawCharacter(ctx,p,animation,p.dead?1-respawn/.1:0);
     if ($("debug").checked) {
       ctx.strokeStyle="#f5e592";ctx.lineWidth=1;ctx.strokeRect(p.x,p.y,p.w,p.h);
       for(const r of room.solids)ctx.strokeRect(r.x,r.y,r.w,r.h);
