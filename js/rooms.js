@@ -1,0 +1,66 @@
+/* Original movement course. Geometry is data, in world coordinates. */
+(() => {
+  const F = globalThis.Fracture ||= {};
+  F.rooms = [{
+    id: "training",
+    name: "Movement course",
+    width: 2730,
+    height: 650,
+    spawn: { x: 72, y: 474 },
+    solids: [
+      { x: -32, y: 0, w: 32, h: 650 },
+      { x: 2730, y: 0, w: 32, h: 650 },
+      { x: 0, y: 500, w: 352, h: 160 },
+      { x: 436, y: 500, w: 300, h: 160 },
+      { x: 876, y: 500, w: 404, h: 160 },
+      { x: 1136, y: 412, w: 32, h: 88 },
+      { x: 1168, y: 412, w: 112, h: 24 },
+      { x: 1468, y: 500, w: 352, h: 160 },
+      { x: 1956, y: 420, w: 176, h: 240 },
+      { x: 2252, y: 500, w: 478, h: 160 },
+    ],
+    spikes: [
+      { x: 352, y: 572, w: 84, h: 22 },
+      { x: 736, y: 572, w: 140, h: 22 },
+      { x: 1280, y: 572, w: 188, h: 22 },
+      { x: 1820, y: 572, w: 136, h: 22 },
+      { x: 2132, y: 572, w: 120, h: 22 },
+    ],
+    springs: [{ x: 1758, y: 484, w: 40, h: 16 }],
+    crystals: [{ x: 1890, y: 334, w: 22, h: 22 }, { x: 2188, y: 372, w: 22, h: 22 }],
+    hazards: [{ x: 2460, y: 424, w: 32, h: 32, endX: 2460, endY: 468, period: 2.0 }],
+    finish: { x: 2638, y: 438, w: 46, h: 62 },
+    stations: [
+      { name: "Start · Run and jump", x: 72, y: 474 },
+      { name: "Dash gap", x: 530, y: 474 },
+      { name: "Wall jump", x: 922, y: 474 },
+      { name: "Superdash gap", x: 1188, y: 386 },
+      { name: "Spring and crystal", x: 1520, y: 474 },
+      { name: "Moving hazard", x: 2290, y: 474 }
+    ],
+    signs: [
+      { x: 72, y: 422, title: "RUN & JUMP", detail: "Clear the short gap." },
+      { x: 484, y: 422, title: "DASH", detail: "Jump, then aim and dash across." },
+      { x: 894, y: 350, title: "WALL JUMP", detail: "Touch the wall, then push off with jump." },
+      { x: 1168, y: 330, title: "SUPERDASH", detail: "Ground dash, then jump." },
+      { x: 1490, y: 422, title: "SPRING", detail: "Jump onto the pad, then dash toward the crystal." },
+      { x: 2258, y: 380, title: "TIMING", detail: "Wait for the opening." },
+    ]
+  }];
+  // Instances are separate from their immutable design data.
+  F.makeRoom = (index = 0) => {
+    const d = F.rooms[index];
+    if (!d) throw Error("Room not found: " + index);
+    return { ...d, crystals: d.crystals.map(c => ({ ...c, cooldown: 0 })),
+      hazards: d.hazards.map(h => ({ ...h, baseX: h.x, baseY: h.y })), age: 0 };
+  };
+  F.advanceRoom = (room, dt) => {
+    room.age += dt;
+    for (const c of room.crystals) c.cooldown = Math.max(0, c.cooldown - dt);
+    for (const h of room.hazards) {
+      const u = (1 - Math.cos(room.age * 2 * Math.PI / h.period)) * .5;
+      h.x = h.baseX + (h.endX - h.baseX) * u;
+      h.y = h.baseY + (h.endY - h.baseY) * u;
+    }
+  };
+})();

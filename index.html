@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101519">
+  <title>Fracture — Precision platformer</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="js/rooms.js"></script>
+  <script defer src="js/player.js"></script>
+  <script defer src="js/settings.js"></script>
+  <script defer src="js/game.js"></script>
+</head>
+<body>
+  <main class="game-shell">
+    <header class="header">
+      <div class="brand"><span class="logo" aria-hidden="true"></span><div><h1>FRACTURE</h1><p>Movement prototype</p></div></div>
+      <div class="stats">
+        <div class="stat"><span>TIME</span><strong id="time">00:00.00</strong></div>
+        <div class="stat"><span>DEATHS</span><strong id="deaths">0</strong></div>
+        <div class="stat dash-stat"><span>DASH</span><strong id="dashStatus"><i class="dash-pip"></i>Ready</strong></div>
+      </div>
+    </header>
+    <section class="viewport" aria-label="Game viewport">
+      <canvas id="game" width="960" height="540" tabindex="0" aria-label="Fracture platformer. Use your keyboard to move."></canvas>
+      <div id="overlay" class="overlay" hidden>
+        <div class="overlay-panel">
+          <h2 id="overlayTitle">Paused</h2>
+          <p id="overlayText"></p>
+          <button id="resume" class="primary">Resume</button>
+          <button id="overlayRestart">Restart course</button>
+        </div>
+      </div>
+    </section>
+    <div class="toolbar">
+      <div class="station">
+        <label for="station">Practice start</label>
+        <select id="station"></select>
+      </div>
+      <div class="tools">
+        <button id="restart" title="Restart the selected practice start"><span aria-hidden="true">↻</span> Restart</button>
+        <button id="pause">Pause</button>
+        <button id="settings">Controls</button>
+        <label class="debug"><input type="checkbox" id="debug"> Hitboxes</label>
+      </div>
+    </div>
+    <footer>
+      <div id="keyHints" class="key-hints"></div>
+      <p class="tip">Superdash: dash horizontally on the ground, then jump while still dashing.</p>
+      <p class="keyboard-note">Designed for a physical keyboard.</p>
+    </footer>
+    <dialog id="settingsDialog">
+      <form method="dialog" class="dialog-content">
+        <div class="dialog-header">
+          <h2>Keyboard controls</h2>
+          <button aria-label="Close settings" id="closeSettings" value="close">×</button>
+        </div>
+        <p class="muted">Choose an action, then press a new key. Escape cancels a binding.</p>
+        <div id="bindings" class="bindings"></div>
+        <p id="bindingMessage" class="binding-message" role="status"></p>
+        <div class="dialog-footer"><button id="restore" type="button">Restore defaults</button><button class="primary" value="done">Done</button></div>
+      </form>
+    </dialog>
+  </main>
+</body>
+</html>
