@@ -96,8 +96,6 @@
         if (trail.length===0 || Math.hypot(trail.at(-1).x-(p.x+p.w/2),trail.at(-1).y-(p.y+p.h*.5))>9)
           trail.push({x:p.x+p.w/2,y:p.y+p.h*.5,life:.12,super:p.carry>0,dir:p.dash?.x||p.facing});
       }
-      if (["superdash","hyperdash","wavedash","wallboost"].some(k=>ev.includes(k)))
-        burst(p.x+p.w/2,p.y+p.h/2,ev.includes("extended")?color.accent:color.spring,10);
       if (ev.includes("land")) burst(p.x+p.w/2,p.y+p.h,color.muted,5);
       if (ev.includes("crystal")) burst(p.x+p.w/2,p.y+p.h/2,color.accent);
       const target=targetCamera(), t=1-Math.exp(-9*dt);

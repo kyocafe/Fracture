@@ -113,9 +113,9 @@
     const q=F.characterPose(p,animation,deathProgress);
     if(q.alpha<=0)return;
     const ready=p.charge===1;
-    const hair=ready?"#e5e9f2":"#9b91ba",
-      hairDark=ready?"#aebbd2":"#74668e",
-      hairLight=ready?"#f9fbff":"#c6b5db",
+    const hair=ready?"#e5e9f2":"#181720",
+      hairDark=ready?"#aebbd2":"#09090e",
+      hairLight=ready?"#f9fbff":"#514d61",
       tie=ready?"#8ce7d9":"#bd96d8";
     ctx.save();
     ctx.globalAlpha*=q.alpha;
@@ -135,7 +135,7 @@
     poly(ctx,[[1.1,-17.3],[2.2,-17.3],[3.2,-12],[2.1,-12]],jacketShadow,null);
     drawArm(ctx,[5.1,-19],q.arms[1],blue);
     ctx.save();ctx.translate(0,q.bob);
-    // Original twin-tail design: two bow-like clips, pale geometric face, silver bangs.
+    // Original twin-tail design: two bow-like clips, pale geometric face, charge-dependent bangs.
     drawTails(ctx,q.tail,hair,hairDark,hairLight,tie);
     poly(ctx,[[-1.5,-22.2],[3.4,-22.3],[3.1,-20.1],[-1.2,-20.1]],shadowSkin);
     poly(ctx,[[-6.6,-28.5],[0,-31],[5.8,-29.5],[8.1,-26.3],

@@ -48,7 +48,8 @@ test("mirrors facing and uses hair colors to show dash availability",()=>{
   const ready=context(),spent=context();
   F.drawCharacter(ready.ctx,player(),animation());
   F.drawCharacter(spent.ctx,player({charge:0,facing:-1}),animation());
-  assert(ready.colors.includes("#e5e9f2"));assert(spent.colors.includes("#9b91ba"));
+  assert(ready.colors.includes("#e5e9f2"));assert(spent.colors.includes("#181720"));
+  assert(spent.colors.includes("#09090e")&&spent.colors.includes("#514d61"));
   assert(!spent.colors.includes("#e5e9f2"));
   assert(ready.calls[1][1]>0);assert(spent.calls[1][1]<0);
 });

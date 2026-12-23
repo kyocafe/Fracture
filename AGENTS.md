@@ -1,6 +1,6 @@
 # Precision platformer — development handoff
 
-Status: Movement foundation and two long scrolling campaign stages (01 · Faultline, 3400 × 780; 02 · Drift, 4400 × 1000) implemented. 56 automated tests passed, including complete input-only routes for both stages, integrated camera/advancement replay, the full super retention timing window, smooth diagonal dash recovery, non-bypassable plain-super gap sweeps, alternate launch timings, upward wall boosts, extended dash-jumps, wavedashes, character animation and render-only Abyss environment art. Human playtesting remains pending. See README for details.
+Status: Movement foundation and two long scrolling campaign stages (01 · Faultline, 3400 × 780; 02 · Drift, 4400 × 1000) implemented. 57 automated tests passed, including complete input-only routes for both stages, integrated camera/advancement replay, the full super retention timing window, smooth diagonal dash recovery, non-bypassable plain-super gap sweeps, alternate launch timings, upward wall boosts, extended dash-jumps, wavedashes, character animation and render-only Abyss environment art. Human playtesting remains pending. See README for details.
 Working title: FRACTURE (provisional, rename if desired).
 Continue room production after feedback on Faultline and Drift.
 
@@ -176,11 +176,11 @@ These are challenge outlines, not finished layouts or guaranteed reachable maps.
 ## 6. Visual and interaction direction
 
 - The Abyss: near-black indigo/violet sky, floating angular monoliths at multiple parallax depths, a broken distant ring, slow violet fog and particles. Faceted obsidian terrain with fine fracture details and clear lilac collision edges. No background object collides. Keep mint refill crystals, coral hazards and gold springs distinct.
-- Player is the original compact geometric twin-tail girl (concept C), with angular silver hair, a blue jacket, dark boots/trousers, and a readable facing direction. Hair shifts to muted lavender when the dash is spent. Render idle, run, jump, fall, dash, boost, wall slide, landing, and death procedurally; do not change the movement hitbox. Hair and clothing details are cosmetic.
+- Player is the original compact geometric twin-tail girl (concept C), with angular silver hair, a blue jacket, dark boots/trousers, and a readable facing direction. Hair turns black when the dash is spent, with subtle cool highlights for readability. Render idle, run, jump, fall, dash, boost, wall slide, landing, and death procedurally; do not change the movement hitbox. Hair and clothing details are cosmetic.
 - Use silhouettes, outlines, and motion cues in addition to color.
 - Clearly distinguish passable background decorations, solid terrain, spikes, crystals and moving hazards.
 - Clean HUD: room number, elapsed run time, deaths, dash-ready status. Pause/settings/room restart remain easy to find.
-- Add only small purposeful visual effects: dash trail, landing particles, death burst. Honor system reduced-motion preference for decorative background animation and parallax. Avoid disruptive shake or flashes that obscure hazards.
+- Add only small purposeful visual effects: dash trail, landing particles, death burst. No success-spark burst for dash-jump tricks. Honor system reduced-motion preference for decorative background animation and parallax. Avoid disruptive shake or flashes that obscure hazards.
 - If sound is added, synthesize original short cues via Web Audio and provide mute. No music or external assets required for v1. The selected concept is implemented as original procedural Canvas geometry rather than baking the concept art into a level.
 
 ## 7. Implementation milestones and budget discipline

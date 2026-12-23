@@ -22,12 +22,13 @@ function boot(){
   }
   const elements=Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(m=>[m[1],new Element()]));
   const document=new Element();document.body=new Element('body');document.getElementById=id=>{assert(elements[id],"Missing HTML ID "+id);return elements[id]};document.createElement=tag=>new Element(tag);
-  const window=new Element();let callback,clock=0,store=new Map();
-  const sandbox=vm.createContext({document,window,console,performance:{now:()=>clock},requestAnimationFrame:fn=>{callback=fn},
+  const window=new Element();let callback,clock=0,store=new Map(),randomDraws=0;
+  const math=Object.create(Math);math.random=()=>{randomDraws++;return .5;};
+  const sandbox=vm.createContext({document,window,console,Math:math,performance:{now:()=>clock},requestAnimationFrame:fn=>{callback=fn},
     localStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)}});
   for(const file of ['rooms.js','player.js','settings.js','character.js','abyss.js','game.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../js',file),'utf8'),sandbox,{filename:file});
   const F=sandbox.Fracture;
-  return {elements,F,store,
+  return {elements,F,store,randomDraws:()=>randomDraws,
     advance(n=1){for(let i=0;i<n;i++){const cb=callback;clock+=1000/60;cb(clock);}},
     down(code){window.dispatch('keydown',{code,target:elements.game,repeat:false});},
     up(code){window.dispatch('keyup',{code,target:elements.game});},
@@ -63,6 +64,15 @@ test('extended super is reported in the HUD and retains an air dash',()=>{
   assert.equal(p.lastTechnique.kind,'superdash');assert(p.lastTechnique.extended);
   assert.equal(p.charge,1);assert(b.elements.lastMove.textContent.includes('Extended Super'));
   b.up('ShiftLeft');b.down('ShiftLeft');b.advance(1);assert.equal(b.snapshot().player.charge,0);
+});
+test('successful supers and extended supers do not emit the trick spark burst',()=>{
+  for(const delay of [3,9]){
+    const b=boot();b.select(3);b.down('ArrowRight');b.down('ShiftLeft');
+    b.advance(delay);const before=b.randomDraws();b.down('Space');b.advance(1);
+    assert.equal(b.snapshot().player.lastTechnique.kind,'superdash');
+    assert.equal(b.snapshot().player.lastTechnique.extended,delay===9);
+    assert.equal(b.randomDraws(),before);
+  }
 });
 test('first level is the default, death resets the level and practice stays selectable',()=>{
   const b=boot();b.advance();assert.equal(b.snapshot().roomId,'faultline');
