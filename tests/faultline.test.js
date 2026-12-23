@@ -183,60 +183,88 @@ test("Faultline: multiple launch positions and timings clear the first three cha
 });
 
 
-test("Drift: complete original route from start to exit using normal game inputs",()=>{
+test("Drift: rebuilt mastery route needs extended supers, hypers, wall boost and a spring",()=>{
   const {p,r,events,step,until}=route(2);
   const count=e=>events.filter(v=>v===e).length;
+  const walk=x=>until(()=>p.x>=x,250,["right"]);
+  const land=(limit=180,h=["right","jump"])=>until(()=>p.grounded,limit,h);
+  const superjump=(airDelay)=>{
+    step(17,["right"],["dash"]);step(1,["right","jump"],["jump"]);
+    assert(p.lastTechnique.kind==="superdash"&&p.lastTechnique.extended&&p.charge===1);
+    step(airDelay,["right","jump"]);
+    assert(!p.grounded);
+    step(1,["up","right","jump"],["dash"]);assert(p.charge===0);
+    land();
+  };
+  const hyper=()=>{
+    step(16,["right","down"],["dash"]);step(1,["right","jump"],["jump"]);
+    assert(p.lastTechnique.kind==="hyperdash"&&p.lastTechnique.extended&&p.charge===1);
+    step(23,["right","jump"]);step(17,["right"],["dash"]);land(100,["right"]);
+  };
   assert.equal(r.id,"drift");
-  until(()=>p.x>=100,60,["right"]);step(17,["right"],["dash"]);
-  step(1,["right","jump"],["jump"]);until(()=>p.grounded,120,["right","jump"]);
-  assert(p.x>470);
-  step(12);until(()=>p.x>=490,100,["right"]);
-  step(1,["right","jump"],["jump"]);
-  until(()=>count("spring")===1,100,["right","jump"]);
-  step(45);step(17,["right"],["dash"]);
-  until(()=>p.x>=757,100,["right"]);step(40);
-  until(()=>p.grounded,120);assert(Math.abs(p.y-699)<.025);
-  // Wall boost off the right side of the pillar, in the opposite direction to Faultline.
-  until(()=>p.x<=660+.001,120,["left"]);
-  step(32,["left","jump"],["jump"]);step(17,["up"],["dash"]);
-  step(1,["right","jump"],["jump"]);until(()=>p.grounded,150,["right","jump"]);
-  assert(count("wallboost")===1&&Math.abs(p.y-464)<.025);
-  until(()=>p.x>=890,120,["right"]);step(17,["right"],["dash"]);
-  step(1,["right","jump"],["jump"]);until(()=>p.grounded,120,["right","jump"]);
-  until(()=>p.x>=1430,150,["right"]);
-  step(33,["right","jump"],["jump"]);step(17,["right"],["dash"]);
+  // First high super with a late up-forward dash onto a short island,
+  // then a low hyper beneath the spikes.
+  walk(162);superjump(57);assert(p.x>650&&p.x<740&&p.y===584);
+  hyper();assert(p.x>=1030&&p.y===584);
+  // Return shelf and air-crystal gate.
+  walk(1300-.001);step(32,["right","jump"],["jump"]);
+  step(14,["up"],["dash"]);step(1,["left","jump"],["jump"]);
+  land(150,["left","jump"]);assert(count("wallboost")===1&&p.y===359);
+  walk(1178);step(32,["right","jump"],["jump"]);step(17,["right"],["dash"]);
   assert(count("crystal")===1&&p.charge===1);
-  step(17,["right"],["dash"]);until(()=>p.grounded,120,["right"]);
-  assert(p.x>=1725&&Math.abs(p.y-474)<.025);
-  until(()=>p.x>=1788,120,["right"]);step(17,["right"],["dash"]);
-  step(1,["right","jump"],["jump"]);until(()=>p.grounded,120,["right","jump"]);
-  assert(p.x>2150&&Math.abs(p.y-444)<.025);
-  // Long descent into a refill crystal and spring; use the newly refilled dash
-  // at the spring's apex to reach the next island.
-  until(()=>p.x>=2325,150,["right"]);step(33,["right","jump"],["jump"]);
-  step(17,["right"],["dash"]);until(()=>p.x>=2545,100,["right"]);
-  until(()=>count("spring")===2,100);assert(count("crystal")===2&&p.charge===1);
-  step(48,["right"]);step(17,["right"],["dash"]);until(()=>p.grounded,120,["right"]);
-  assert(Math.abs(p.y-614)<.025&&p.x>=2725);
-  until(()=>p.x>=2830,150,["right"]);step(70);
-  step(17,["right"],["dash"]);step(1,["right","jump"],["jump"]);
-  until(()=>p.grounded,120,["right","jump"]);assert(p.x>3200);
-  // This wider, higher last island uses an extended super followed by
-  // the retained air dash. Delay the launch until grounded recharge.
-  until(()=>p.x>=3405,160,["right"]);
-  step(17,["right"],["dash"]);
-  step(1,["right","jump"],["jump"]);
-  assert(p.lastTechnique.kind==="superdash"&&p.lastTechnique.extended&&p.charge===1);
-  step(57,["right","jump"]);
-  assert(!p.grounded&&p.charge===1);
-  step(1,["up","right","jump"],["dash"]);
-  assert(p.dash&&p.charge===0);
-  until(()=>p.grounded,180,["right","jump"]);
-  assert(p.x>=3880&&Math.abs(p.y-594)<.025);
-  until(()=>count("finish")===1,160,["right"]);
-  assert(p.x>4110&&count("superdash")===5&&count("extended")>=5&&count("spring")===2);
+  step(17,["right"],["dash"]);land(150,["right"]);assert(p.y===394);
+  // Long elevated gap and overhang: a full-height super cannot skip the descent.
+  walk(1555);superjump(48);assert(p.x>2035&&p.x<2145&&p.y===369);
+  walk(2170);until(()=>p.y>=515,220,["right"]);
+  step(17,["right"],["dash"]);land(180,[]);
+  assert(p.x>2275&&p.x<2350&&p.y===704);
+  // Restore the dash on the floor before activating the non-refilling spring.
+  step(1,["right","jump"],["jump"]);until(()=>count("spring")===1,120,["right","jump"]);
+  step(47);step(17,["up","right"],["dash"]);land(150,["right"]);
+  assert(p.y===549&&p.x>=2515);
+  // Timed gap, second low corridor, and long final gap.
+  walk(2574);superjump(54);assert(p.x>=3060&&p.y===544);
+  walk(3105);hyper();assert(p.x>=3460&&p.y===544);
+  walk(3515);step(24);superjump(57);assert(p.x>=4030&&p.y===524);
+  until(()=>count("finish")===1,250,["right"]);
+  assert(p.x>4310&&count("superdash")===4&&count("hyperdash")===2&&count("extended")===6);
 });
-
+test("Drift: plain supers cannot clear the four wide gaps without a subsequent air dash",()=>{
+  // Probe an entire run-up range and all valid super launch timings.
+  // A valid launch is allowed to finish its whole trajectory, but receives
+  // no additional dash or jump. The real full-route test proves the
+  // intended chained moves do cross every gap.
+  for(const [edge,y,dest,dy] of [[260,630,650,610],[1658,420,2035,395],[2670,575,3060,570],[3610,570,4030,550]]){
+    let valid=0;
+    for(let x=edge-100;x<edge;x+=5)for(let delay=0;delay<=24;delay++){
+      const r=F.makeRoom(2),p=F.createPlayer({x,y:y-C.height});
+      // Remove moving hazards for the reach check, so a failed jump cannot
+      // be explained merely by its starting hazard phase.
+      r.hazards=[];
+      for(let i=0;i<delay&&!p.dead;i++)tick(p,r,["right"],i===0?["dash"]:[]);
+      if(p.dead)continue;
+      const ev=tick(p,r,["right","jump"],delay===0?["dash","jump"]:["jump"]);
+      if(!ev.includes("superdash"))continue;
+      valid++;
+      for(let i=0;i<160&&!p.dead;i++){
+        tick(p,r,["right","jump"]);
+        assert(!(p.grounded&&p.x>=dest-C.width&&Math.abs(p.y-(dy-C.height))<.025),
+          `plain super reached island ${dest} from ${x} with delay ${delay}`);
+      }
+    }
+    assert(valid>100);
+  }
+});
+test("Drift: full-height supers hit the low spiked ceilings while extended hypers fit",()=>{
+  for(const [x,y,target] of [[686,610,1050],[3105,570,3480]]){
+    const r=F.makeRoom(2),p=F.createPlayer({x,y:y-C.height});
+    run(16,p,r,["right"],["dash"]);
+    const e=tick(p,r,["right","jump"],["jump"]);
+    assert(e.includes("superdash")||p.dead);
+    for(let i=0;i<60&&!p.dead;i++)tick(p,r,["right","jump"]);
+    assert(p.dead&&p.x<target);
+  }
+});
 test("both campaign stages extend over three view widths and have vertical scroll",()=>{
   for(const r of F.rooms.slice(1)){
     assert(r.width>=960*3&&r.height>540);

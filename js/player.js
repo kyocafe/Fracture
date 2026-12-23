@@ -66,7 +66,15 @@
     const d = p.dash;
     if (!d) return;
     p.dash = null;
-    if (!hit) { p.vx = (d.slide ? Math.sign(d.x) : d.x) * C.run; p.vy = d.slide ? 0 : d.y * 180; }
+    if (!hit) {
+      // Down-forward dashes retain their horizontal speed through the floor
+      // slide (or through a late landing if the dash ends in the air).
+      // Normal controls then decelerate it; no bonus charge or tech window.
+      const downwardDiagonal = d.y > 0 && Math.abs(d.x) > E;
+      p.vx = d.slide ? Math.sign(d.x)*C.dashSlideSpeed :
+        d.x*(downwardDiagonal ? C.dashSpeed : C.run);
+      p.vy = d.slide ? 0 : d.y*180;
+    }
   }
   F.stepPlayer = (p, room, input, dt = C.step) => {
     if (p.dead) return [];
@@ -171,7 +179,7 @@
       else if (hitY && p.dash.y > 0 && Math.abs(p.dash.x) > E && ground(p,solids)) {
         // Convert a diagonal dive into a short ground slide, keeping the
         // original dash age. This is what makes a wavedash possible.
-        p.dash.slide = true; p.vy = 0;
+        p.dash.slide = true; p.vx = Math.sign(p.dash.x)*C.dashSlideSpeed; p.vy = 0;
         if (p.tech) p.tech.touched = true;
       } else if (hitY) { endDash(p,true); p.tech = null; }
       if (p.dash) {

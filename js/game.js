@@ -111,16 +111,17 @@
 
   function drawSpikes(r) {
     const count=Math.ceil(r.w/15), w=r.w/count;
+    const tipY=r.dir==="down"?r.y+r.h:r.y, baseY=r.dir==="down"?r.y:r.y+r.h;
     for(let i=0;i<count;i++){
-      const x=r.x+i*w,top=x+w/2;
+      const x=r.x+i*w,tip=x+w/2;
       ctx.fillStyle=color.hazard;
-      ctx.beginPath(); ctx.moveTo(x,r.y+r.h); ctx.lineTo(top,r.y);
-      ctx.lineTo(x+w,r.y+r.h); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x,baseY); ctx.lineTo(tip,tipY);
+      ctx.lineTo(x+w,baseY); ctx.closePath(); ctx.fill();
       ctx.fillStyle="#ffad95";
-      ctx.beginPath();ctx.moveTo(x,r.y+r.h);ctx.lineTo(top,r.y);ctx.lineTo(top,r.y+r.h);
+      ctx.beginPath();ctx.moveTo(x,baseY);ctx.lineTo(tip,tipY);ctx.lineTo(tip,baseY);
       ctx.closePath();ctx.fill();
     }
-    ctx.fillStyle="#bc625e";ctx.fillRect(r.x,r.y+r.h-1,r.w,1);
+    ctx.fillStyle="#bc625e";ctx.fillRect(r.x,r.dir==="down"?r.y:r.y+r.h-1,r.w,1);
     if ($("debug").checked) { ctx.strokeStyle="#ffddcb"; ctx.strokeRect(r.x,r.y,r.w,r.h); }
   }
   function drawHazard(r) {

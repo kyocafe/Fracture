@@ -1,6 +1,6 @@
 # Precision platformer — development handoff
 
-Status: Movement foundation and two long scrolling campaign stages (01 · Faultline, 3400 × 780; 02 · Drift, 4200 × 960) implemented. 52 automated tests passed, including complete input-only routes for both stages, integrated camera/advancement replay, the full super retention timing window, alternate launch timings, upward wall boosts, extended dash-jumps, wavedashes, character animation and render-only Abyss environment art. Human playtesting remains pending. See README for details.
+Status: Movement foundation and two long scrolling campaign stages (01 · Faultline, 3400 × 780; 02 · Drift, 4400 × 1000) implemented. 56 automated tests passed, including complete input-only routes for both stages, integrated camera/advancement replay, the full super retention timing window, smooth diagonal dash recovery, non-bypassable plain-super gap sweeps, alternate launch timings, upward wall boosts, extended dash-jumps, wavedashes, character animation and render-only Abyss environment art. Human playtesting remains pending. See README for details.
 Working title: FRACTURE (provisional, rename if desired).
 Continue room production after feedback on Faultline and Drift.
 
@@ -45,7 +45,7 @@ Combine JS modules if this is simpler without sacrificing readability. Do not ge
 Design conventions:
 - Canvas logical viewport 960 × 540 game units, scaled with aspect ratio preserved.
 - 32-unit level grid for convenient geometry; objects may be finer than a grid cell.
-- Room data defines size, player spawn, finish region, solid rectangles, spike regions, hazard paths, springs, refill crystals and optional teaching labels.
+- Room data defines size, player spawn, finish region, solid rectangles, spike regions (optional dir: "down" for ceiling spikes), hazard paths, springs, refill crystals and optional teaching labels.
 - Fixed simulation step (prefer 120 Hz), render via requestAnimationFrame with accumulator capped against long pauses; clamp long elapsed times. Never tie movement distance to display refresh rate.
 - Use world-space collision coordinates independent of the camera.
 - Player AABB, swept or bounded-substep movement, axis collision resolution, and explicit active hazard checks. Avoid tunneling at dash speeds. Resolve collision deterministically; do not embed player in solids.
@@ -94,7 +94,7 @@ Dash:
 - Dash button uses a fresh press, not repeated firing from holding the key. Without directional input, use horizontal facing.
 - Available on land and in air; consume one charge at start. Temporarily suspend gravity during the dash. Stop or safely cancel the dash when colliding with a solid wall; prevent tunneling.
 - Refill on solid ground once the 133 ms delay has elapsed, even during the tail of a dash; a crystal still refills immediately. Never grant charge just because the timer expired in midair.
-- At dash end, return to ordinary physics with a controlled carry velocity rather than instantly freezing.
+- At dash end, return to ordinary physics with a controlled carry velocity rather than instantly freezing. A down-forward dash ending in a ground slide preserves 550 horizontal units/s; a downward diagonal ending in midair preserves its horizontal dash component (~460 units/s). Matching directional input decays overspeed at 520 units/s², release/reversal retains ordinary responsive braking. No changes to dash duration or recharge timing.
 - Show dash availability through the player's outline/shape and color, not color alone.
 
 Dash-jump family (original implementation inspired by familiar platforming techniques):
@@ -144,7 +144,7 @@ Room progression (20-room target; first two long stages implemented, other geome
 
 Group 1 — Movement (1–5)
 1. Implemented: Faultline — opening super gap, tall wall boost, return shelf, crystal-linked dashes, moving-hazard super gap, spring ascent, low-ceiling wavedash, descent and another timed gap.
-2. Implemented: Drift — deeper vertical scroll, spring route, opposite-side wall boost, elevated supers, crystal chains, spring ascent, moving hazards and a 400-unit final gap using an extended super and retained air dash.
+2. Implemented: Drift — four wide extended-super-to-air-dash gaps, narrow landing islands, two low-ceiling hyper/wave corridors with downward spikes, wall-boost/crystal ascent, a forced descent under an overhang, spring ascent, and moving hazards. Validate alternate launch positions; plain supers without a second air dash cannot reach the wide-gap islands.
    - Both levels reset to their current-stage spawn on death, without mid-stage checkpoints. Faultline advances to Drift, carrying time/deaths; both are directly selectable.
 3. Wall slide/wall jump ascent with clear landings.
 4. Grounded horizontal dash-jump teaching sequence and a modest superdash gap.

@@ -234,6 +234,33 @@ test('a down-diagonal airborne dash that lands late gives an extended wavedash',
     assert(Math.abs(p.vy)<Math.abs(C.jump)*.6);
   }
 });
+test('down-forward dash carries slide speed into the run and brakes responsively',()=>{
+  const r=mkRoom();
+  for(const dir of [-1,1]){
+    const key=dir===1?'right':'left',other=dir===1?'left':'right',p=spawn(600,130);
+    step(p,r,[key,'down'],['dash']);
+    let n=0;while(!p.grounded&&n++<24)step(p,r,[key,'down']);
+    assert(p.grounded);assert.equal(p.vx,C.dashSlideSpeed*dir);
+    while(p.dash)step(p,r,[key,'down']);
+    assert.equal(p.vx,C.dashSlideSpeed*dir);
+    for(let i=0;i<24;i++)step(p,r,[key]);
+    assert(Math.abs(p.vx)>C.run+200);
+    const before=Math.abs(p.vx);
+    for(let i=0;i<12;i++)step(p,r,[other]);
+    assert(Math.abs(p.vx)<before-200);
+    for(let i=0;i<30;i++)step(p,r,[other]);
+    assert.equal(p.vx,-dir*C.run);
+  }
+});
+test('diagonal dash that expires just before landing also preserves horizontal momentum',()=>{
+  const r=mkRoom(),p=spawn(500,95);
+  step(p,r,['right','down'],['dash']);
+  while(p.dash)step(p,r,['right','down']);
+  assert(!p.grounded&&p.vx>C.run*2);
+  let n=0;while(!p.grounded&&n++<30)step(p,r,['right']);
+  assert(p.grounded&&p.vx>C.run*1.8);
+  assert.equal(p.charge,1); // ordinary grounded recharge, not a new refund
+});
 test('early wavedash spends the charge; pressing just before touchdown buffers the jump',()=>{
   const r=mkRoom(),p=spawn(300,152);
   step(p,r,['right','down'],['dash']);
