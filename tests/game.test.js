@@ -42,7 +42,7 @@ test('game initializes, animates, scrolls, respawns, and pauses',()=>{
   b.select(3);assert(b.snapshot().camera.x>0);
   b.down('Escape');assert(b.snapshot().paused);b.down('Escape');assert(!b.snapshot().paused);
   b.down('ArrowRight');b.down('ShiftLeft');b.advance(3);b.down('Space');b.advance(3);
-  assert(b.snapshot().player.vx>300&&b.snapshot().player.vy<0);assert.equal(b.snapshot().player.charge,0);
+  assert(b.snapshot().player.vx>300&&b.snapshot().player.vy<0);assert.equal(b.snapshot().player.charge,1);
 });
 test('controls dialog handles rebinding and defaults; settings persist to storage',()=>{
   const b=boot();b.click('settings');
@@ -64,6 +64,17 @@ test('extended super is reported in the HUD and retains an air dash',()=>{
   assert.equal(p.charge,1);assert(b.elements.lastMove.textContent.includes('Extended Super'));
   b.up('ShiftLeft');b.down('ShiftLeft');b.advance(1);assert.equal(b.snapshot().player.charge,0);
 });
+test('a quick super displays a refunded dash and can immediately dash again',()=>{
+  const b=boot();b.select(3);
+  b.down('ArrowRight');b.down('Space');b.down('ShiftLeft');b.advance(1);
+  const p=b.snapshot().player;
+  assert.equal(p.lastTechnique.kind,'superdash');assert(!p.lastTechnique.extended);
+  assert.equal(p.charge,1);assert(b.elements.dashStatus.innerHTML.includes('Ready'));
+  assert(b.elements.lastMove.textContent.includes('dash refunded'));
+  b.up('ShiftLeft');b.down('ArrowUp');b.down('ShiftLeft');b.advance(1);
+  assert.equal(b.snapshot().player.charge,0);
+  assert(b.elements.dashStatus.innerHTML.includes('Spent'));
+});
 test('first level is the default, death resets the level and practice stays selectable',()=>{
   const b=boot();b.advance();assert.equal(b.snapshot().roomId,'faultline');
   assert.equal(b.elements.roomName.textContent,'01 · Faultline');
@@ -80,7 +91,7 @@ test('long campaign scrolls in both axes and advances from Faultline to Drift',(
   // at fixed simulation ticks; it never sets player position or velocity.
   const routes={
     faultline:[[18,"r",""],[17,"r","d"],[63,"rj","j"],[29,"r",""],[32,"rj","j"],[14,"u","d"],[74,"lj","j"],[40,"r",""],[32,"rj","j"],[17,"r","d"],[59,"r","d"],[60,"",""],[46,"r",""],[17,"r","d"],[68,"rj","j"],[28,"r",""],[64,"rj","j"],[48,"r",""],[82,"r","d"],[33,"rj","j"],[17,"rv","d"],[24,"rj","j"],[124,"r","d"],[33,"rj","j"],[105,"r","d"],[59,"rj","j"],[60,"",""],[17,"r","d"],[68,"rj","j"],[55,"r",""]],
-    drift:[[25,"r",""],[17,"r","d"],[68,"rj","j"],[12,"",""],[1,"r",""],[91,"rj","j"],[45,"",""],[53,"r","d"],[72,"",""],[69,"l",""],[32,"lj","j"],[17,"u","d"],[79,"rj","j"],[34,"r",""],[17,"r","d"],[63,"rj","j"],[60,"r",""],[33,"rj","j"],[17,"r","d"],[78,"r","d"],[17,"r","d"],[59,"rj","j"],[62,"r",""],[33,"rj","j"],[54,"r","d"],[54,"",""],[48,"r",""],[74,"r","d"],[70,"",""],[17,"r","d"],[68,"rj","j"],[73,"r",""]],
+    drift:[[25,"r",""],[17,"r","d"],[68,"rj","j"],[12,"",""],[1,"r",""],[91,"rj","j"],[45,"",""],[53,"r","d"],[72,"",""],[69,"l",""],[32,"lj","j"],[17,"u","d"],[79,"rj","j"],[34,"r",""],[17,"r","d"],[63,"rj","j"],[60,"r",""],[33,"rj","j"],[17,"r","d"],[78,"r","d"],[17,"r","d"],[59,"rj","j"],[62,"r",""],[33,"rj","j"],[54,"r","d"],[54,"",""],[48,"r",""],[74,"r","d"],[70,"",""],[17,"r","d"],[68,"rj","j"],[105,"r",""],[58,"rj","dj"],[1,"urj","d"],[64,"rj",""],[115,"r",""]],
   };
   const keys={r:"right",l:"left",u:"up",v:"down",j:"jump",d:"dash"};
   const queue=Object.fromEntries(Object.entries(routes).map(([id,seq])=>[id,seq.flatMap(([ticks,held,pressed])=>

@@ -45,7 +45,7 @@
       { x: 72, y: 422, title: "RUN & JUMP", detail: "Clear the short gap." },
       { x: 484, y: 422, title: "DASH", detail: "Jump, then aim and dash across." },
       { x: 894, y: 350, title: "WALL JUMP", detail: "Touch the wall, then push off with jump." },
-      { x: 1168, y: 330, title: "SUPERDASH", detail: "Ground dash, then jump. Delay slightly to extend." },
+      { x: 1168, y: 330, title: "SUPERDASH", detail: "Ground dash, then jump. Successful supers refund dash." },
       { x: 1490, y: 422, title: "SPRING", detail: "Jump onto the pad, then dash toward the crystal." },
       { x: 2258, y: 380, title: "TIMING", detail: "Wait for the opening." },
       { x: 2670, y: 398, title: "WAVEDASH", detail: "Jump, dash down-forward, then jump on landing." },
@@ -100,13 +100,14 @@
   }, {
     id: "drift",
     name: "02 · Drift",
-    width: 3500,
+    width: 4200,
     height: 960,
     spawn: { x: 64, y: 404 },
-    // A deeper vertical route through a separate chain of islands.
+    // A deeper vertical route through a separate chain of islands, ending
+    // with a long super-to-air-dash gap.
     solids: [
       { x: -32, y: 0, w: 32, h: 960 },
-      { x: 3500, y: 0, w: 32, h: 960 },
+      { x: 4200, y: 0, w: 32, h: 960 },
       { x: 0, y: 430, w: 224, h: 530 },
       { x: 470, y: 430, w: 150, h: 530 },
       { x: 620, y: 340, w: 40, h: 620 },
@@ -118,6 +119,7 @@
       { x: 2500, y: 770, w: 114, h: 190 },
       { x: 2745, y: 640, w: 195, h: 320 },
       { x: 3200, y: 640, w: 300, h: 320 },
+      { x: 3900, y: 620, w: 300, h: 340 },
     ],
     spikes: [
       { x: 224, y: 892, w: 246, h: 24 },
@@ -128,6 +130,7 @@
       { x: 2350, y: 892, w: 150, h: 24 },
       { x: 2614, y: 892, w: 131, h: 24 },
       { x: 2940, y: 892, w: 260, h: 24 },
+      { x: 3500, y: 892, w: 400, h: 24 },
     ],
     springs: [
       { x: 568, y: 414, w: 40, h: 16 },
@@ -138,7 +141,7 @@
       { x: 2010, y: 330, w: 30, h: 30, endX: 2010, endY: 449, period: 2.2 },
       { x: 3060, y: 500, w: 30, h: 30, endX: 3070, endY: 609, period: 2.6 },
     ],
-    finish: { x: 3430, y: 574, w: 40, h: 66 },
+    finish: { x: 4130, y: 554, w: 40, h: 66 },
     stations: [],
     signs: [],
   }];

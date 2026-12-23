@@ -221,8 +221,19 @@ test("Drift: complete original route from start to exit using normal game inputs
   until(()=>p.x>=2830,150,["right"]);step(70);
   step(17,["right"],["dash"]);step(1,["right","jump"],["jump"]);
   until(()=>p.grounded,120,["right","jump"]);assert(p.x>3200);
+  // This wider, higher last island requires a super followed by the
+  // refunded dash. Launch without waiting for the old extension timer.
+  until(()=>p.x>=3470,160,["right"]);
+  step(1,["right","jump"],["dash","jump"]);
+  assert(p.lastTechnique.kind==="superdash"&&!p.lastTechnique.extended&&p.charge===1);
+  step(57,["right","jump"]);
+  assert(!p.grounded&&p.charge===1);
+  step(1,["up","right","jump"],["dash"]);
+  assert(p.dash&&p.charge===0);
+  until(()=>p.grounded,180,["right","jump"]);
+  assert(p.x>=3880&&Math.abs(p.y-594)<.025);
   until(()=>count("finish")===1,160,["right"]);
-  assert(p.x>3410&&count("superdash")===4&&count("spring")===2);
+  assert(p.x>4110&&count("superdash")===5&&count("dashrefund")===5&&count("spring")===2);
 });
 
 test("both campaign stages extend over three view widths and have vertical scroll",()=>{
