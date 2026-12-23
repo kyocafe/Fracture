@@ -90,7 +90,7 @@ test('superdash has greater horizontal jump reach than normal jump',()=>{
   while(!sup.grounded && n++<150)step(sup,r,['right','jump']);
   assert(sup.x-launchX>normal.x-100+40);
 });
-test('air and diagonal dashes cannot activate superdash',()=>{
+test('airborne horizontal and upward-diagonal dashes cannot activate superdash',()=>{
   for(const [r,held] of [[mkRoom({solids:[]}),['right']],[mkRoom(),['up','right']]]){
     const p=spawn();step(p,r,held,['dash']);let ev=[];
     for(let i=0;i<6;i++)ev=ev.concat(step(p,r,[...held,'jump'],i===3?['jump']:[]));
@@ -167,7 +167,103 @@ test('actual practice course: spring and crystal route can continue to the next 
   s.walkTo(2100);s.step(1,['right','jump'],['jump']);s.step(30,['right','jump']);s.step(1,['right'],['dash']);s.step(70,['right']);
   assert(s.p.grounded&&s.p.x>2252);
 });
-test('actual practice course: moving hazard can be cleared and exit reached',()=>{
+test('actual practice course: moving hazard can be cleared',()=>{
   const s=course(5);s.walkTo(2397);s.step(1,['right','jump'],['jump']);s.step(29,['right','jump']);
-  s.step(1,['right'],['dash']);s.step(100,['right']);assert(s.events.includes('finish'));
+  s.step(1,['right'],['dash']);s.step(100,['right']);assert(s.p.x>2492&&s.p.grounded);
+});
+
+test('extended super refills only after the delay; early, extended, and late inputs are distinct',()=>{
+  for (const dir of [-1,1]) {
+    const r=mkRoom(),key=dir===1?'right':'left';
+    const a=spawn(600),b=spawn(600),late=spawn(600);
+    // Simultaneous press is a quick super; holding a direction is not required.
+    a.facing=dir;
+    assert(step(a,r,['jump'],['dash','jump']).includes('superdash'));
+    assert.equal(a.charge,0);assert.equal(a.vx,C.superX*dir);
+    step(b,r,[key],['dash']);
+    for(let i=0;i<16;i++)step(b,r,[key]);
+    assert.equal(b.charge,1);
+    const ev=step(b,r,[key,'jump'],['jump']);assert(ev.includes('superdash')&&ev.includes('extended'));
+    assert.equal(b.charge,1);assert.equal(b.vx,C.superX*dir);assert(b.lastTechnique.extended);
+    assert(step(b,r,['up'],['dash']).includes('dash'));assert.equal(b.charge,0);
+    for(let i=0;i<18;i++)step(b,r);assert(!step(b,r,['up'],['dash']).includes('dash'));
+    step(late,r,[key],['dash']);for(let i=0;i<26;i++)step(late,r,[key]);
+    assert.deepEqual(step(late,r,[key,'jump'],['jump']),['jump']);
+  }
+});
+test('same-direction momentum decays gradually; reversing remains possible',()=>{
+  const r=mkRoom(),a=spawn(300),b=spawn(300);
+  step(a,r,['right','jump'],['dash','jump']);step(b,r,['right','jump'],['dash','jump']);
+  for(let i=0;i<20;i++){step(a,r,['right','jump']);step(b,r,['left','jump']);}
+  assert(a.vx>C.run*2);assert(b.vx<a.vx-80);
+  assert(a.vy<0&&b.vy<0);
+});
+test('dash cooldown alone cannot refill in midair, even with coyote super',()=>{
+  const r=mkRoom({solids:[{x:0,y:200,w:120,h:50}]}),p=spawn(112);
+  step(p,r,['right'],['dash']);
+  step(p,r,['right']);
+  assert(!p.grounded);
+  assert(step(p,r,['right','jump'],['jump']).includes('superdash'));
+  assert.equal(p.charge,0);
+  for(let i=0;i<20;i++)step(p,r,['right','jump']);
+  assert.equal(p.charge,0);
+});
+test('a down-diagonal airborne dash that lands late gives an extended wavedash',()=>{
+  for(const dir of [-1,1]){
+    const r=mkRoom(),p=spawn(500,114),key=dir===1?'right':'left';
+    step(p,r,[key,'down'],['dash']);
+    let n=0;while(!p.grounded&&n++<25)step(p,r,[key,'down']);
+    assert(p.grounded);assert(p.charge===1);
+    const ev=step(p,r,[key,'jump'],['jump']);
+    assert(ev.includes('wavedash')&&ev.includes('extended'));
+    assert.equal(p.vx,C.waveX*dir);assert.equal(p.charge,1);
+    assert(Math.abs(p.vy)<Math.abs(C.jump)*.6);
+  }
+});
+test('early wavedash spends the charge; pressing just before touchdown buffers the jump',()=>{
+  const r=mkRoom(),p=spawn(300,152);
+  step(p,r,['right','down'],['dash']);
+  step(p,r,['right','down','jump'],['jump']);
+  let e=[],n=0;while(!e.includes('wavedash')&&n++<15)e=e.concat(step(p,r,['right','jump']));
+  assert(e.includes('wavedash'));assert(!e.includes('extended'));
+  assert.equal(p.charge,0);
+});
+test('grounded down-diagonal dash uses the shorter hyper jump and can extend',()=>{
+  const r=mkRoom(),p=spawn(300),q=spawn(300);
+  assert(step(p,r,['right','down','jump'],['dash','jump']).includes('hyperdash'));
+  assert.equal(p.charge,0);assert.equal(p.vx,C.waveX);
+  step(q,r,['right','down'],['dash']);for(let i=0;i<16;i++)step(q,r,['right','down']);
+  assert(q.grounded&&q.charge===1);
+  const ev=step(q,r,['right','jump'],['jump']);
+  assert(ev.includes('hyperdash')&&ev.includes('extended'));assert.equal(q.vx,C.waveX);
+});
+test('straight down, too-high dives, and blocked dash cannot grant an invalid boost',()=>{
+  const r=mkRoom();
+  const down=spawn(300,164);step(down,r,['down'],['dash']);let ev=[];
+  for(let i=0;i<25;i++)ev=ev.concat(step(down,r,['jump'],i===5?['jump']:[]));
+  assert(!ev.some(e=>['wavedash','hyperdash','superdash'].includes(e)));
+  const high=spawn(300,10);step(high,r,['right','down'],['dash']);
+  let n=0;while(!high.grounded&&n++<150)step(high,r,['right']);
+  assert(high.grounded);assert.deepEqual(step(high,r,['right','jump'],['jump']),['jump']);
+  const blocked=spawn(100);const w=mkRoom({solids:[floor,{x:122,y:70,w:20,h:130}]});
+  step(blocked,w,['right'],['dash']);
+  const e=step(blocked,w,['left','jump'],['jump']);
+  assert(!e.includes('superdash'));
+});
+test('actual practice course: extended super keeps the charge and lands safely',()=>{
+  const s=course(3);s.step(1,['right'],['dash']);s.step(16,['right']);
+  s.step(1,['right','jump'],['jump']);assert(s.events.includes('extended')&&s.events.includes('superdash'));
+  s.step(90,['right','jump']);assert(s.p.grounded&&s.p.x>1468);
+});
+test('actual practice course: wavedash station, final gap and exit',()=>{
+  const s=course(6);s.step(1,['jump'],['jump']);s.step(33,['jump']);
+  s.step(1,['right','down'],['dash']);let n=0;
+  while(!s.p.grounded&&n++<30)s.step(1,['right','down']);
+  s.step(1,['right','jump'],['jump']);
+  assert(s.events.includes('extended')&&s.events.includes('wavedash'));
+  let t=0;while(!s.p.grounded&&t++<90)s.step(1,['right','jump']);
+  assert(s.p.grounded);
+  s.walkTo(2990);
+  s.step(1,['right','jump'],['jump']);s.step(30,['right','jump']);
+  s.step(1,['right'],['dash']);s.step(150,['right']);assert(s.events.includes('finish'));
 });

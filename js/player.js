@@ -6,8 +6,9 @@
     run: 220, groundAccel: 2600, groundBrake: 3200, airAccel: 1250,
     gravity: 1600, fallMax: 620, jump: -460, releaseCut: -180,
     coyote: .09, jumpBuffer: .11, dashSpeed: 650, dashTime: .14,
+    dashJumpTime: .20, dashRefillTime: 8 / 60, dashSlideSpeed: 550,
     wallSlide: 110, wallJumpX: 270, wallJumpY: -440, wallLock: .08,
-    superX: 440, superY: -470, superMin: .025, superCarry: .14,
+    superX: 700, superY: -460, waveX: 875, waveY: -230, boostBrake: 520,
     spring: -650, crystalCooldown: 2
   });
   const E = .001;
@@ -52,7 +53,8 @@
   F.createPlayer = (spawn) => ({
     x: spawn.x, y: spawn.y, w: C.width, h: C.height, vx: 0, vy: 0,
     facing: 1, charge: 1, grounded: false, coyote: 0, jumpBuffer: 0,
-    dash: null, lock: 0, carry: 0, jumping: false,
+    dash: null, tech: null, refillLock: 0, lock: 0, carry: 0, boostKind: null,
+    lastTechnique: null, jumping: false,
     state: "idle", events: [], dead: false
   });
   function jump(p, vy, vx = p.vx) {
@@ -63,7 +65,7 @@
     const d = p.dash;
     if (!d) return;
     p.dash = null;
-    if (!hit) { p.vx = d.x * C.run; p.vy = d.y * 180; }
+    if (!hit) { p.vx = (d.slide ? Math.sign(d.x) : d.x) * C.run; p.vy = d.slide ? 0 : d.y * 180; }
   }
   F.stepPlayer = (p, room, input, dt = C.step) => {
     if (p.dead) return [];
@@ -75,9 +77,11 @@
     p.grounded = onGround;
     if (dx) p.facing = dx;
     p.lock = Math.max(0, p.lock - dt);
-    p.carry = Math.max(0, p.carry - dt);
-    p.coyote = onGround && !p.dash ? C.coyote : Math.max(0, p.coyote-dt);
-    if (onGround && !p.dash && p.vy >= 0) p.charge = 1;
+    // Ground contact and the time since starting the dash are separate:
+    // an extended dash-jump can carry a charge only if it was refilled on solid ground.
+    p.coyote = onGround ? C.coyote : Math.max(0, p.coyote-dt);
+    if (onGround && p.vy >= 0 && p.refillLock <= E) p.charge = 1;
+    if (p.tech && onGround) p.tech.touched = true;
     p.jumpBuffer = input.pressed("jump") ? C.jumpBuffer : Math.max(0,p.jumpBuffer-dt);
     const leftWall = wall(p,solids,-1), rightWall = wall(p,solids,1);
     const wallSide = dx < 0 && leftWall ? -1 : dx > 0 && rightWall ? 1 : leftWall ? -1 : rightWall ? 1 : 0;
@@ -86,23 +90,38 @@
       let x = dx, y = dy;
       if (!x && !y) x = p.facing;
       const len = Math.hypot(x, y);
-      p.dash = { x: x/len, y: y/len, age: 0, eligible: onGround && y === 0 && x !== 0 };
-      p.charge = 0; p.coyote = 0; p.jumping = false; p.carry = 0; p.lock = 0;
+      p.dash = { x: x/len, y: y/len, age: 0, slide: false };
+      // A horizontal dash gives a high super. Down-diagonal gives a low
+      // hyper from the floor or a wave from the air. Other directions do not.
+      const kind = x && y === 0 ? "superdash" :
+        x && y > 0 ? (onGround ? "hyperdash" : "wavedash") : null;
+      p.tech = kind ? { kind, dir: Math.sign(x), age: 0, touched: onGround } : null;
+      p.charge = 0; p.refillLock = C.dashRefillTime;
+      p.jumping = false; p.carry = 0; p.boostKind = null; p.lock = 0;
       events.push("dash");
     }
 
-    if (p.dash && p.dash.eligible && onGround && p.jumpBuffer > 0 &&
-        p.dash.age+E >= C.superMin && p.dash.age <= C.dashTime+E) {
-      const dir = p.dash.x;
-      p.dash = null;
-      jump(p, C.superY, dir*C.superX);
-      p.carry = C.superCarry;
+    // A boost window outlasts dash travel slightly. The ordinary jump buffer
+    // handles a wave input pressed just before the floor registers.
+    const tech = p.tech;
+    const canTechJump = tech && tech.age <= C.dashJumpTime + E &&
+      (onGround || (tech.kind === "superdash" && tech.touched && p.coyote > 0));
+    if (canTechJump && p.jumpBuffer > 0) {
+      const isSuper = tech.kind === "superdash";
+      const extended = p.charge === 1;
+      p.dash = null; p.tech = null;
+      jump(p, isSuper ? C.superY : C.waveY, tech.dir*(isSuper ? C.superX : C.waveX));
+      p.facing = tech.dir;
+      p.carry = 1; p.boostKind = tech.kind;
+      p.lastTechnique = { kind: tech.kind, extended };
       onGround = false;
-      events.push("superdash");
+      events.push(tech.kind);
+      if (extended) events.push("extended");
     } else if (!p.dash && p.jumpBuffer > 0) {
       if (onGround || p.coyote > 0) {
-        jump(p, C.jump); onGround = false; events.push("jump");
+        p.tech = null; jump(p, C.jump); onGround = false; events.push("jump");
       } else if (wallSide) {
+        p.tech = null; p.carry = 0; p.boostKind = null;
         jump(p,C.wallJumpY,-wallSide*C.wallJumpX);
         p.lock = C.wallLock; p.facing = -wallSide;
         events.push("walljump");
@@ -110,15 +129,15 @@
     }
 
     if (p.dash) {
-      p.vx = p.dash.x*C.dashSpeed;
-      p.vy = p.dash.y*C.dashSpeed;
+      p.vx = p.dash.slide ? Math.sign(p.dash.x)*C.dashSlideSpeed : p.dash.x*C.dashSpeed;
+      p.vy = p.dash.slide ? 0 : p.dash.y*C.dashSpeed;
     } else {
-      if (p.lock <= 0 && p.carry <= 0) {
-        const accel = onGround ? (dx ? C.groundAccel : C.groundBrake) : C.airAccel;
-        // Without directional input, retain super momentum only briefly, then brake.
-        p.vx = approach(p.vx, dx*C.run, accel*dt);
-      } else if (p.carry > 0 && dx && Math.sign(p.vx) !== dx) {
-        p.vx = approach(p.vx, dx*C.run, C.airAccel*dt*.5);
+      if (p.lock <= 0 && !(events.includes("superdash") || events.includes("hyperdash") || events.includes("wavedash"))) {
+        const normalAccel = onGround ? (dx ? C.groundAccel : C.groundBrake) : C.airAccel;
+        // Holding the launch direction sheds the extra speed gradually;
+        // releasing or reversing the key still gives responsive air control.
+        const keepingBoost = dx && Math.sign(p.vx) === dx && Math.abs(p.vx) > C.run;
+        p.vx = approach(p.vx, dx*C.run, (keepingBoost ? C.boostBrake : normalAccel)*dt);
       }
       if (!input.held("jump") && p.jumping && p.vy < C.releaseCut) {
         p.vy = C.releaseCut;
@@ -132,17 +151,30 @@
     const previousBottom = p.y + p.h;
     const hitX = moveX(p, p.vx*dt, solids);
     const hitY = moveY(p, p.vy*dt, solids);
-    if (p.dash && (hitX || hitY)) endDash(p, true);
-    else if (p.dash) {
-      p.dash.age += dt;
-      if (p.dash.age >= C.dashTime-E) endDash(p);
+    if (p.dash) {
+      if (hitX) { endDash(p,true); p.tech = null; }
+      else if (hitY && p.dash.y > 0 && Math.abs(p.dash.x) > E && ground(p,solids)) {
+        // Convert a diagonal dive into a short ground slide, keeping the
+        // original dash age. This is what makes a wavedash possible.
+        p.dash.slide = true; p.vy = 0;
+        if (p.tech) p.tech.touched = true;
+      } else if (hitY) { endDash(p,true); p.tech = null; }
+      if (p.dash) {
+        p.dash.age += dt;
+        if (p.dash.age >= C.dashTime-E) endDash(p);
+      }
     }
+    if (p.tech) {
+      p.tech.age += dt;
+      if (p.tech.age > C.dashJumpTime + E) p.tech = null;
+    }
+    p.refillLock = Math.max(0, p.refillLock-dt);
     // Springs activate only on a downward crossing of their upper face.
     for (const spring of room.springs || []) {
       if (ox(p,spring) && previousBottom <= spring.y+E &&
           p.y+p.h >= spring.y-E && p.vy >= 0) {
         p.y = spring.y-p.h; endDash(p,true); p.vy = C.spring;
-        p.jumping = false; p.carry = 0; p.coyote = 0; p.jumpBuffer = 0;
+        p.jumping = false; p.carry = 0; p.boostKind = null; p.tech = null; p.coyote = 0; p.jumpBuffer = 0;
         events.push("spring"); break;
       }
     }
@@ -156,11 +188,14 @@
       }
     }
     p.grounded = ground(p,solids) && p.vy >= 0;
-    if (p.grounded && !p.dash) {
+    if (p.grounded) {
+      if (p.tech) p.tech.touched = true;
       if (!onGround && !events.includes("spring")) events.push("land");
-      p.charge = 1; p.coyote = C.coyote; p.carry=0; p.jumping=false;
+      if (p.refillLock <= E) p.charge = 1;
+      p.coyote = C.coyote; p.carry=0; p.boostKind=null; p.jumping=false;
     }
-    p.state = p.dash ? "dash" : p.carry > 0 ? "superdash" : p.grounded ? (Math.abs(p.vx)>8 ? "run" : "idle") :
+    if (Math.abs(p.vx) <= C.run + E || hitX) { p.carry = 0; p.boostKind = null; }
+    p.state = p.dash ? (p.dash.slide ? "dash slide" : "dash") : p.carry > 0 ? p.boostKind : p.grounded ? (Math.abs(p.vx)>8 ? "run" : "idle") :
       p.vy>0 && (dx<0 && wall(p,solids,-1) || dx>0 && wall(p,solids,1)) ? "wall slide" :
       p.vy < 0 ? "rise" : "fall";
     if (room.finish && overlaps(p, room.finish)) events.push("finish");

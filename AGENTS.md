@@ -1,6 +1,6 @@
 # Precision platformer — development handoff
 
-Status: M1 foundation implemented in the included source files. 20 automated tests passed; real-browser and human movement playtesting remain pending. See README for details.
+Status: M1 foundation implemented in the included source files. 30 automated tests passed, including extended dash-jumps and wavedashes; human movement playtesting of the updated prototype remains pending. See README for details.
 Working title: FRACTURE (provisional, rename if desired).
 Defer full room production until movement feedback.
 
@@ -11,7 +11,7 @@ Build an original, challenging 2D browser precision platformer. The movement can
 User-confirmed requirements:
 - Simplified Celeste-like movement; difficult but fair, approximately B-side challenge.
 - Running, variable-height jumping, an eight-direction air/ground dash, wall jumping, and a superdash (grounded horizontal dash-jump).
-- Superdash is the only intentionally supported advanced technique. No dedicated hypers, wavedashes, wallbounces, extended-super system, or signature gimmick.
+- Support the superdash (dash-jump), its extended version, and down-diagonal hyper/wavedash as the same grounded dash-jump family. No wallbounces, ultras, demodashes, or signature gimmick.
 - Dash-refill crystals, springs, moving hazards, instant respawns, coyote time, jump buffering.
 - 15–25 original scrolling rooms.
 - Minimalist geometric visuals; keyboard controls with customizable bindings.
@@ -71,8 +71,12 @@ The values below are initial tuning targets, not verified physics or exact repro
 | Dash charges | 1 |
 | Wall slide max fall speed | 110 units/s |
 | Wall jump initial velocity | 270 horizontal away, -440 vertical |
-| Superdash initial velocity | 440 horizontal, -470 vertical |
-| Superdash window | grounded horizontal dash, 25–140 ms after initiation |
+| Superdash initial velocity | 700 horizontal, -460 vertical |
+| Hyper / wavedash initial velocity | 875 horizontal, -230 vertical |
+| Dash-jump window | 0–200 ms after dash initiation |
+| Dash refill delay | 133 ms after dash initiation, only while grounded |
+| Grounded diagonal-dash slide | 550 units/s |
+| Boost deceleration with matching input | 520 units/s² |
 | Spring launch | -650 units/s |
 
 Run and jump:
@@ -85,17 +89,17 @@ Dash:
 - Arrow keys/WASD choose cardinal or diagonal direction. Normalize diagonal vector magnitude.
 - Dash button uses a fresh press, not repeated firing from holding the key. Without directional input, use horizontal facing.
 - Available on land and in air; consume one charge at start. Temporarily suspend gravity during the dash. Stop or safely cancel the dash when colliding with a solid wall; prevent tunneling.
-- Refill charge when landing and when touching a refill crystal. Suppress ground refill during the dash itself, and during the dash-jump transition.
+- Refill on solid ground once the 133 ms delay has elapsed, even during the tail of a dash; a crystal still refills immediately. Never grant charge just because the timer expired in midair.
 - At dash end, return to ordinary physics with a controlled carry velocity rather than instantly freezing.
 - Show dash availability through the player's outline/shape and color, not color alone.
 
-Superdash (project-specific definition of the requested technique):
-- Start a horizontal dash while grounded, then press jump within the configured window while still supported.
-- Cancel remaining dash movement; launch forward in dash direction and upward with the configured super velocities.
-- Preserve horizontal boost in the air briefly (e.g. 140 ms before returning to normal air acceleration and speed constraints), permitting controlled steering. Tune to make the super's horizontal reach meaningfully greater than a regular jump's.
-- Use the spent dash charge; do not create an extra airborne dash simply from the ground-dash cancellation. Refill on landing or crystal pickup as usual.
-- Allow a clearly defined, brief legal window and one activation per dash; a buffered jump during the window may activate once. A normal grounded jump should still work when no eligible dash is in progress.
-- No separate hyper, wavedash, wallbounce or extended-super input logic. Incidental combinations of basic moves are acceptable, but level design must never require unplanned techniques.
+Dash-jump family (original implementation inspired by familiar platforming techniques):
+- Super: horizontal dash followed by jump while supported (including a brief coyote interval), within 200 ms of starting the dash. Launch horizontally at 700 and vertically at -460 units/s; the jump can be shortened by releasing jump.
+- Down-diagonal dash into a floor followed by jump uses the lower, faster variant. A dash started on the floor is a hyper; a dash started in midair and landed is a wavedash. Convert the dive into a short horizontal slide on contact, without resetting the dash age.
+- Early jumps spend the charge. If the player is still supported after the 133 ms refill delay, a correctly timed jump retains the single charge. The extension window is approximately 133–200 ms. Airborne timer expiration never grants a refill by itself.
+- Maintain high horizontal speed with slower overspeed braking while matching the launch direction, and ordinary air acceleration when releasing or reversing input.
+- Consume one buffered jump per dash. Clear the boost window on springs and blocked horizontal/vertical dash collisions. Straight down and upward dashes are not eligible.
+- These are tuned Fracture timings and velocities, not identical Celeste source code or physics. Avoid adding wallbounces, reverse-special-case tech, or uncapped speed stacking.
 
 Wall interactions:
 - Slide only when touching a wall, descending, and pressing toward it; no stamina or hanging. Cap falling speed.
@@ -213,7 +217,7 @@ Movement:
 - All eight dash directions have consistent speed; one dash per airtime unless refilled.
 - Dash into narrow walls does not cross or embed player; hazards are detected at high speeds.
 - Wall slide/jump works from either side.
-- Superdash activates only with correct held horizontal direction/ground support and intentional jump timing; no bonus charge and materially greater reach than normal jump.
+- Supers give greater reach than a normal jump; down-diagonal hypers/wavedashes have a lower, faster arc. Early boosts spend their charge, extended boosts retain it only after valid ground contact during the refill window, and expired/blocked dashes cannot trigger an invalid boost.
 - Springs and crystals activate once per contact/cooldown as intended.
 
 World:

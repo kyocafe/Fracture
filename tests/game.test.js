@@ -56,3 +56,11 @@ test('controls dialog handles rebinding and defaults; settings persist to storag
   b.click('settings');b.click('restore');assert(b.store.get('fracture.bindings.v1').includes('Space'));
   b.elements.settingsDialog.close();
 });
+test('extended super is reported in the HUD and retains an air dash',()=>{
+  const b=boot();b.select(3);b.down('ArrowRight');b.down('ShiftLeft');
+  b.advance(9);b.down('Space');b.advance(1);
+  const p=b.snapshot().player;
+  assert.equal(p.lastTechnique.kind,'superdash');assert(p.lastTechnique.extended);
+  assert.equal(p.charge,1);assert(b.elements.lastMove.textContent.includes('Extended Super'));
+  b.up('ShiftLeft');b.down('ShiftLeft');b.advance(1);assert.equal(b.snapshot().player.charge,0);
+});

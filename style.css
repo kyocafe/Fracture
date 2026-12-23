@@ -40,6 +40,8 @@ input[type=checkbox] { accent-color: var(--accent); }
 footer { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
 .key-hints { display: flex; flex-wrap: wrap; gap: 10px; color: var(--muted); font-size: 11px; align-items: center; }
 kbd { font: 600 11px ui-monospace, monospace; border: 1px solid var(--line); border-bottom-width: 2px; padding: 3px 5px; border-radius: 4px; color: var(--text); background: var(--panel); }
+.move-feedback { margin: 0; font-size: 12px; font-weight: 650; color: var(--accent); }
+.tip { flex-basis: 100%; }
 .tip, .keyboard-note { margin: 0; font-size: 11px; color: var(--muted); }
 .keyboard-note { display: none; }
 .overlay { position: absolute; inset: 0; display: grid; place-items: center; background: #0b111bc2; backdrop-filter: blur(3px); }

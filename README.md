@@ -27,18 +27,29 @@ Optional: serve the folder using `python -m http.server 8000` and open `http://l
 
 Use **Controls** to customize keys. Settings are persisted via localStorage when the browser permits it. Use **Practice start** to jump directly to a station; selecting one starts a fresh run from that location. **Hitboxes** enables the movement and collision overlay.
 
-### Superdash
+### Dash-jump techniques
 
-On a solid platform, aim horizontally and press dash, then press jump while the ground dash is active. The prototype uses a 25–140 ms activation window; a slightly early jump may be buffered. Hold jump to get its full height. The move launches you with much greater horizontal velocity than a regular jump and spends the single dash charge. It doesn't grant an extra air dash. Jumping normally, wall jumping, and directional dashing are also supported.
+| Technique | Input (default controls) | Result |
+| --- | --- | --- |
+| Super | On ground: hold Right/Left, press Shift, then Space | Full-height, high-speed jump; early jump spends the dash |
+| Extended super | Same input, but jump about 133–200 ms after initiating the dash, while supported | Same jump, retains a dash charge |
+| Wavedash | Jump; near the apex, hold Down + Right/Left and press Shift; press Space just as you land | Faster, lower jump; retain charge if the ground-refill delay has elapsed |
+| Hyper | On ground: press Down + Right/Left + Shift, then Space | Same lower, faster launch as a wave; can be extended too |
+
+Use the **Super / extended super** or **Wavedash practice** start. Hold the flight direction to preserve boost momentum, and hold jump for full height. The dash indicator and last dash-jump readout tell you whether the move retained the charge. If you jump too early, the boost still works but spends the dash; too late, you get an ordinary jump. If a wavedash dive is too high to reach ground in time, it does not boost.
+
+The simulation retains the 140 ms ordinary dash movement, a 200 ms dash-jump window and 133 ms ground-only recharge delay. Super speed is 700 units/s with normal vertical jump velocity; hyper/wave speed is 875 units/s with half the normal vertical velocity. These are Fracture-specific initial values tuned to this prototype, rather than a recreation of another game's exact physics. No special key or separate ability is required.
+
+Movement behavior was researched using the [Celeste community movement guide](https://steamcommunity.com/sharedfiles/filedetails?id=2709090843), a [speedrunning guide](https://avidachievers.com/speedruns/celeste-speedrun-guide/), and [the technique reference](https://wikiwiki.jp/celeste/%E3%83%86%E3%82%AF%E3%83%8B%E3%83%83%E3%82%AF%E9%9B%86). The implementation and course are original.
 
 ## What is implemented
 
 - Fixed 120 Hz movement simulation, independent of rendering rate.
 - Acceleration/braking, variable jump height, 90 ms coyote time, 110 ms jump buffer.
 - Eight-direction normalized dash, grounded and airborne charges, swept AABB collision.
-- Grounded superdash, short momentum carry, wall slide and wall jump.
+- Super, extended super, lower/faster hyper and wavedash, gradual momentum decay, wall slide and wall jump.
 - Spike hazards, deterministic moving hazards, springs and refilling crystals.
-- One scrolling original movement course and six practice starts.
+- One scrolling original movement course and seven practice starts.
 - Quick reset after death, exit, death count, timer, pause, configurable controls, HUD and debug overlay.
 - Geometric art drawn from Canvas shapes; no external graphics, sound, or requests.
 
@@ -74,9 +85,9 @@ Run from the project folder:
 node --test tests/*.test.js
 ```
 
-20 automated tests passed, covering standalone movement, collisions, all eight dash directions, superdash, buffering, coyote time, wall jumps, entities, safe stations, scripted routes through each course section, and game-loop/input/settings behavior with a DOM/canvas mock. Tests do not require installation of a package.
+30 automated tests passed, covering standalone movement, collisions, all eight dash directions, dash-jump windows, extended super, hyper/wavedash, charge timing, momentum, buffering, coyote time, wall jumps, entities, safe stations, scripted routes through each course section, and game-loop/input/settings behavior with a DOM/canvas mock. Tests do not require installation of a package.
 
-**Testing limitation:** a real Chromium launch was unavailable in the execution environment (browser executable missing; cloud browser could not open local files). The mock tests are not a substitute for verifying rendering, keyboard behavior on actual hardware, and movement feel in a browser. The course sections are reachable in scripted simulations but the complete course has not been manually played end-to-end.
+**Testing limitation:** the original prototype loaded and rendered on GitHub Pages in a real browser. The 30 automated tests check the revised dash-jump mechanics, but they do not replace player feedback about movement feel, timing on physical hardware, or manually playing the entire course end-to-end.
 
 ## Handoff / next action
 
@@ -84,7 +95,7 @@ M1 foundation is built. Before authoring 15–25 final rooms, open the prototype
 - Does running stop and reverse quickly enough?
 - Does jump height feel controllable and responsive?
 - Does dash distance and timing feel good?
-- Does the superdash feel powerful and reliable?
+- Do the super and wavedash feel powerful and reliable? Is the extended window easy enough to learn?
 - Are wall jumping and instant resets predictable?
 - Does the browser layout fit the screen and do remapped keys work?
 

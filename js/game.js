@@ -8,7 +8,7 @@
   const station = $("station"), overlay = $("overlay"), dialog = $("settingsDialog");
   let roomIndex=0, room, p, spawn, camera, elapsed=0, deaths=0, paused=false, finished=false,
     respawn=0, started=false, trail=[], particles=[], capturing=null, beforeSettings=false;
-  let hudTime="", hudDeaths=-1, hudCharge=-1;
+  let hudTime="", hudDeaths=-1, hudCharge=-1, hudMove="";
   const color = { bg:"#121a20", terrain:"#26343e", edge:"#6c8290", pale:"#c6d7db",
     accent:"#8ce7d9", muted:"#607681", hazard:"#ef826f", spring:"#f1cd81" };
 
@@ -78,7 +78,8 @@
         if (trail.length===0 || Math.hypot(trail.at(-1).x-p.x,trail.at(-1).y-p.y)>7)
           trail.push({x:p.x,y:p.y,life:.12,super:p.carry>0});
       }
-      if (ev.includes("superdash")) burst(p.x+p.w/2,p.y+p.h/2,color.spring,10);
+      if (["superdash","hyperdash","wavedash"].some(k=>ev.includes(k)))
+        burst(p.x+p.w/2,p.y+p.h/2,ev.includes("extended")?color.accent:color.spring,10);
       if (ev.includes("land")) burst(p.x+p.w/2,p.y+p.h,color.muted,5);
       if (ev.includes("crystal")) burst(p.x+p.w/2,p.y+p.h/2,color.accent);
       const target=targetCamera(), t=1-Math.exp(-9*dt);
@@ -201,16 +202,21 @@
     ctx.fillStyle="#40555e";ctx.fillRect(26,40,132,2);
     ctx.fillStyle=color.accent;ctx.fillRect(26,40,132*F.clamp((p.x+p.w/2)/room.width,0,1),2);
     if($("debug").checked) {
-      ctx.fillStyle="#0b1219df";ctx.fillRect(180,17,280,47);
+      ctx.fillStyle="#0b1219df";ctx.fillRect(180,17,340,66);
       ctx.font="12px monospace";ctx.fillStyle="#f5e592";
       ctx.fillText(p.state+" | dash "+p.charge+" | grounded "+p.grounded,188,22);
       ctx.fillText("vx "+p.vx.toFixed(1)+"  vy "+p.vy.toFixed(1),188,40);
+      ctx.fillText("refill "+Math.round(p.refillLock*1000)+"ms | tech "+(p.tech?Math.round(p.tech.age*1000)+"ms":"—"),188,58);
     }
     const nowTime=timeString(elapsed);
     if(nowTime!==hudTime){$("time").textContent=nowTime;hudTime=nowTime;}
     if(deaths!==hudDeaths){$("deaths").textContent=deaths;hudDeaths=deaths;}
     if(p.charge!==hudCharge){$("dashStatus").innerHTML='<i class="dash-pip"></i>'+(p.charge?"Ready":"Spent");
       $("dashStatus").classList.toggle("spent",!p.charge);hudCharge=p.charge;}
+    const move=p.lastTechnique;
+    const names={superdash:"Super",hyperdash:"Hyper",wavedash:"Wavedash"};
+    const last=move ? (move.extended?"Extended ":"")+names[move.kind]+(move.extended?" · dash retained":" · dash spent") : "—";
+    if(last!==hudMove){$("lastMove").textContent="Dash-jump: "+last;hudMove=last;}
   }
   function updateHints() {
     const h=$("keyHints");h.replaceChildren();

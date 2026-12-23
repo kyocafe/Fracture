@@ -4,12 +4,12 @@
   F.rooms = [{
     id: "training",
     name: "Movement course",
-    width: 2730,
+    width: 3400,
     height: 650,
     spawn: { x: 72, y: 474 },
     solids: [
       { x: -32, y: 0, w: 32, h: 650 },
-      { x: 2730, y: 0, w: 32, h: 650 },
+      { x: 3400, y: 0, w: 32, h: 650 },
       { x: 0, y: 500, w: 352, h: 160 },
       { x: 436, y: 500, w: 300, h: 160 },
       { x: 876, y: 500, w: 404, h: 160 },
@@ -17,7 +17,8 @@
       { x: 1168, y: 412, w: 112, h: 24 },
       { x: 1468, y: 500, w: 352, h: 160 },
       { x: 1956, y: 420, w: 176, h: 240 },
-      { x: 2252, y: 500, w: 478, h: 160 },
+      { x: 2252, y: 500, w: 768, h: 160 },
+      { x: 3160, y: 500, w: 240, h: 160 },
     ],
     spikes: [
       { x: 352, y: 572, w: 84, h: 22 },
@@ -25,26 +26,30 @@
       { x: 1280, y: 572, w: 188, h: 22 },
       { x: 1820, y: 572, w: 136, h: 22 },
       { x: 2132, y: 572, w: 120, h: 22 },
+      { x: 3020, y: 572, w: 140, h: 22 },
     ],
     springs: [{ x: 1758, y: 484, w: 40, h: 16 }],
     crystals: [{ x: 1890, y: 334, w: 22, h: 22 }, { x: 2188, y: 372, w: 22, h: 22 }],
     hazards: [{ x: 2460, y: 424, w: 32, h: 32, endX: 2460, endY: 468, period: 2.0 }],
-    finish: { x: 2638, y: 438, w: 46, h: 62 },
+    finish: { x: 3316, y: 438, w: 46, h: 62 },
     stations: [
       { name: "Start · Run and jump", x: 72, y: 474 },
       { name: "Dash gap", x: 530, y: 474 },
       { name: "Wall jump", x: 922, y: 474 },
-      { name: "Superdash gap", x: 1188, y: 386 },
+      { name: "Super / extended super", x: 1152, y: 386 },
       { name: "Spring and crystal", x: 1520, y: 474 },
-      { name: "Moving hazard", x: 2290, y: 474 }
+      { name: "Moving hazard", x: 2290, y: 474 },
+      { name: "Wavedash practice", x: 2700, y: 474 }
     ],
     signs: [
       { x: 72, y: 422, title: "RUN & JUMP", detail: "Clear the short gap." },
       { x: 484, y: 422, title: "DASH", detail: "Jump, then aim and dash across." },
       { x: 894, y: 350, title: "WALL JUMP", detail: "Touch the wall, then push off with jump." },
-      { x: 1168, y: 330, title: "SUPERDASH", detail: "Ground dash, then jump." },
+      { x: 1168, y: 330, title: "SUPERDASH", detail: "Ground dash, then jump. Delay slightly to extend." },
       { x: 1490, y: 422, title: "SPRING", detail: "Jump onto the pad, then dash toward the crystal." },
       { x: 2258, y: 380, title: "TIMING", detail: "Wait for the opening." },
+      { x: 2670, y: 398, title: "WAVEDASH", detail: "Jump, dash down-forward, then jump on landing." },
+      { x: 2868, y: 445, title: "FINAL GAP", detail: "Try carrying a dash into the air." },
     ]
   }];
   // Instances are separate from their immutable design data.
